@@ -1,0 +1,852 @@
+// ============================================================
+// BOICOTE — Main Application Logic
+// ============================================================
+
+let proofLinkCount = 1;
+let commentVoteChoice = {}; // { boycottId: 'valid'|'remove' }
+let searchState = { name: '', type: '', country: 'BR', state: '', city: '', neighborhood: '' };
+
+// ---- Init ----
+document.addEventListener('DOMContentLoaded', () => {
+  initData();
+  setupThemeToggle();
+  renderStats();
+  setupTypeAndCountryToggles();
+  setupSearch();
+  setupFilters();
+  setupNearbyButton();
+  setupModals();
+  setupAdSidebar();
+  renderResults();
+});
+
+// ---- Theme Toggle (Dark / Light) ----
+function setupThemeToggle() {
+  const btn = document.getElementById('btn-theme-toggle');
+  if (!btn) return;
+  const saved = localStorage.getItem('boicote_theme');
+  if (saved === 'light') {
+    document.body.classList.add('light-mode');
+    btn.textContent = '🌙';
+  }
+  btn.addEventListener('click', () => {
+    const isLight = document.body.classList.toggle('light-mode');
+    btn.textContent = isLight ? '🌙' : '☀️';
+    localStorage.setItem('boicote_theme', isLight ? 'light' : 'dark');
+  });
+}
+
+// ---- Stats ----
+function renderStats() {
+  const stats = getStats();
+  const elTotal = document.getElementById('stat-total');
+  const elPending = document.getElementById('stat-pending');
+  const elStates = document.getElementById('stat-states');
+  if (elTotal) elTotal.textContent = stats.total;
+  if (elPending) elPending.textContent = stats.todayDenuncias;
+  if (elStates) elStates.textContent = stats.states;
+}
+
+// ---- Type (Físico/Virtual) & Country Toggles ----
+function setupTypeAndCountryToggles() {
+  document.querySelectorAll('.type-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      searchState.type = btn.dataset.type;
+      renderResults();
+    });
+  });
+
+  document.querySelectorAll('.country-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.country-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      searchState.country = btn.dataset.country;
+      searchState.state = '';
+      searchState.city = '';
+      searchState.neighborhood = '';
+      updateFilterBarForCountry(searchState.country);
+      renderResults();
+    });
+  });
+}
+
+function updateFilterBarForCountry(country) {
+  const stateEl = document.getElementById('filter-state');
+  const cityEl = document.getElementById('filter-city');
+  const cityTextEl = document.getElementById('filter-city-text');
+  const neighborEl = document.getElementById('filter-neighborhood');
+
+  stateEl.value = '';
+  cityEl.innerHTML = '<option value="">Cidade</option>';
+  cityEl.disabled = true;
+  cityTextEl.value = '';
+  neighborEl.value = '';
+
+  if (country === 'BR') {
+    stateEl.style.display = '';
+    cityEl.style.display = '';
+    cityTextEl.style.display = 'none';
+  } else {
+    stateEl.style.display = 'none';
+    cityEl.style.display = 'none';
+    cityTextEl.style.display = '';
+  }
+}
+
+// ---- Search ----
+function setupSearch() {
+  const input = document.getElementById('search-input');
+  const dropdown = document.getElementById('autocomplete-dropdown');
+
+  input.addEventListener('input', () => {
+    searchState.name = input.value.trim();
+    renderAutocomplete(searchState.name);
+    renderResults();
+  });
+
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { dropdown.classList.remove('show'); renderResults(); }
+    if (e.key === 'Escape') { dropdown.classList.remove('show'); }
+  });
+
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.search-wrapper')) dropdown.classList.remove('show');
+  });
+
+  document.getElementById('btn-search').addEventListener('click', () => {
+    searchState.name = input.value.trim();
+    dropdown.classList.remove('show');
+    renderResults();
+  });
+}
+
+function renderAutocomplete(query) {
+  const dropdown = document.getElementById('autocomplete-dropdown');
+  if (!query || query.length < 2) { dropdown.classList.remove('show'); return; }
+
+  const businesses = getBoycotts('approved');
+  const matches = businesses.filter(b => fuzzyMatch(b.name, query)).slice(0, 8);
+
+  if (!matches.length) { dropdown.classList.remove('show'); return; }
+
+  dropdown.innerHTML = matches.map(b => {
+    const cat = CATEGORIES.find(c => c.id === b.category);
+    return `<div class="autocomplete-item" onclick="selectAutocomplete('${b.id}', '${escapeHtml(b.name)}')">
+      <span class="item-cat">${cat ? cat.icon : '🏢'}</span>
+      <span class="item-name">${highlightMatch(b.name, query)}</span>
+      <span class="item-loc">${escapeHtml(b.city)}/${escapeHtml(b.state)}</span>
+    </div>`;
+  }).join('');
+  dropdown.classList.add('show');
+}
+
+function highlightMatch(str, query) {
+  const idx = str.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .indexOf(query.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+  if (idx < 0) return escapeHtml(str);
+  return escapeHtml(str.slice(0, idx)) + `<strong style="color:var(--red)">${escapeHtml(str.slice(idx, idx + query.length))}</strong>` + escapeHtml(str.slice(idx + query.length));
+}
+
+function selectAutocomplete(id, name) {
+  document.getElementById('search-input').value = name;
+  searchState.name = name;
+  document.getElementById('autocomplete-dropdown').classList.remove('show');
+  renderResults();
+}
+
+// ---- Filters ----
+function setupFilters() {
+  const stateEl = document.getElementById('filter-state');
+  const cityEl = document.getElementById('filter-city');
+  const cityTextEl = document.getElementById('filter-city-text');
+  const neighborEl = document.getElementById('filter-neighborhood');
+  const clearBtn = document.getElementById('btn-clear-filters');
+
+  stateEl.innerHTML = '<option value="">Todos os Estados</option>' +
+    STATES.map(s => `<option value="${s.code}">${s.code} — ${s.name}</option>`).join('');
+
+  stateEl.addEventListener('change', () => {
+    searchState.state = stateEl.value;
+    searchState.city = '';
+    if (stateEl.value && CITIES[stateEl.value]) {
+      cityEl.disabled = false;
+      cityEl.innerHTML = '<option value="">Todas as Cidades</option>' +
+        CITIES[stateEl.value].map(c => `<option value="${c}">${c}</option>`).join('');
+    } else {
+      cityEl.disabled = true;
+      cityEl.innerHTML = '<option value="">Cidade</option>';
+    }
+    renderResults();
+  });
+
+  cityEl.addEventListener('change', () => {
+    searchState.city = cityEl.value;
+    renderResults();
+  });
+
+  cityTextEl.addEventListener('input', () => {
+    searchState.city = cityTextEl.value.trim();
+    renderResults();
+  });
+
+  neighborEl.addEventListener('input', () => {
+    searchState.neighborhood = neighborEl.value.trim();
+    renderResults();
+  });
+
+  clearBtn.addEventListener('click', () => {
+    searchState = { name: '', type: '', country: 'BR', state: '', city: '', neighborhood: '' };
+    document.getElementById('search-input').value = '';
+    document.querySelectorAll('.type-btn').forEach(b => b.classList.toggle('active', b.dataset.type === ''));
+    document.querySelectorAll('.country-btn').forEach(b => b.classList.toggle('active', b.dataset.country === 'BR'));
+    updateFilterBarForCountry('BR');
+    renderResults();
+  });
+}
+
+// ---- Nearby Geolocation ----
+function setupNearbyButton() {
+  const btn = document.getElementById('btn-nearby');
+  if (!btn) return;
+  btn.addEventListener('click', () => {
+    if (!navigator.geolocation) {
+      showToast('Seu navegador não suporta geolocalização.', 'error');
+      return;
+    }
+    btn.textContent = '⏳ Localizando...';
+    navigator.geolocation.getCurrentPosition(async pos => {
+      try {
+        const { latitude, longitude } = pos.coords;
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`);
+        const data = await res.json();
+        const addr = data.address || {};
+        const city = addr.city || addr.town || addr.village || addr.municipality || '';
+        const countryCode = (addr.country_code || 'br').toUpperCase();
+        const supported = ['BR', 'US', 'PT', 'JP'].includes(countryCode) ? countryCode : 'BR';
+
+        searchState.country = supported;
+        document.querySelectorAll('.country-btn').forEach(b => b.classList.toggle('active', b.dataset.country === supported));
+        updateFilterBarForCountry(supported);
+
+        if (city) {
+          searchState.city = city;
+          if (supported !== 'BR') {
+            document.getElementById('filter-city-text').value = city;
+          }
+          showToast(`📍 Mostrando boicotados próximos a ${city}`, 'success');
+        } else {
+          showToast('📍 Localização obtida!', 'success');
+        }
+        renderResults();
+      } catch {
+        showToast('Não foi possível identificar sua cidade.', 'error');
+      } finally {
+        btn.textContent = '📍 Perto de mim';
+      }
+    }, () => {
+      btn.textContent = '📍 Perto de mim';
+      showToast('Permissão de localização negada.', 'error');
+    });
+  });
+}
+
+// ---- Render Results (Grid Squares, max 10 on home) ----
+function renderResults() {
+  const allApproved = getBoycotts('approved');
+  const hasFilter = searchState.name || searchState.type || searchState.state || searchState.city || searchState.neighborhood || searchState.country !== 'BR';
+
+  let filtered = allApproved.filter(b => {
+    const bCountry = b.country || 'BR';
+    if (searchState.country && bCountry !== searchState.country) return false;
+    if (searchState.type === 'fisico' && b.category === 'comercio-virtual') return false;
+    if (searchState.type === 'virtual' && b.category !== 'comercio-virtual') return false;
+    if (searchState.name && !fuzzyMatch(b.name, searchState.name)) return false;
+    if (searchState.state && normalizeStr(b.state) !== normalizeStr(searchState.state)) return false;
+    if (searchState.city && !fuzzyMatch(b.city, searchState.city)) return false;
+    if (searchState.neighborhood && !fuzzyMatch(b.neighborhood, searchState.neighborhood)) return false;
+    return true;
+  });
+
+  // Sort newest first
+  filtered.sort((a, b) => (b.dateAdded || '').localeCompare(a.dateAdded || ''));
+
+  const titleEl = document.getElementById('results-title');
+  if (!hasFilter) {
+    filtered = filtered.slice(0, 10);
+    titleEl.textContent = 'Últimos 10 Boicotados';
+  } else {
+    titleEl.textContent = 'Resultados da Busca';
+  }
+
+  document.getElementById('results-count').textContent = `${filtered.length} encontrado${filtered.length !== 1 ? 's' : ''}`;
+
+  const container = document.getElementById('boycott-results');
+  if (!filtered.length) {
+    container.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+      <div class="empty-icon">🔍</div>
+      <h3>Nenhum estabelecimento boicotado encontrado</h3>
+      <p>Tente buscar com outros termos ou <a href="#" onclick="openModal('modal-denuncia');return false" style="color:var(--red);font-weight:600">denuncie um novo estabelecimento</a>.</p>
+    </div>`;
+  } else {
+    container.innerHTML = filtered.map(b => renderBoycottSquare(b)).join('');
+  }
+
+  renderAdvertisers();
+}
+
+function renderBoycottSquare(b) {
+  const countryCode = b.country || 'BR';
+  const loc = [countryCode, b.state, b.city, b.neighborhood].filter(Boolean).join(' - ');
+
+  return `
+  <div class="boycott-row-item" onclick="openBoycottDetail('${b.id}')" role="button" tabindex="0">
+    <span class="boycott-row-name">${escapeHtml(b.name)}</span>
+    <span class="boycott-row-loc">${escapeHtml(loc)}</span>
+  </div>`;
+}
+
+// ---- Detail Modal (Full Info, Thermometer, 50-char Depoimentos + 24h Cooldown) ----
+function openBoycottDetail(id, preserveScroll = false) {
+  const b = getAllBoycotts().find(x => x.id === id);
+  if (!b) return;
+
+  const cat = CATEGORIES.find(c => c.id === b.category);
+  const totalVotes = b.votes.valid + b.votes.remove;
+  const validPct = totalVotes > 0 ? Math.round((b.votes.valid / totalVotes) * 100) : 50;
+  const userVote = getUserVote(b.id);
+  const savedName = getUserName();
+  const cooldown = canCommentOnBoycott(b.id);
+
+  let cooldownHtml = '';
+  if (!cooldown.allowed) {
+    const hrs = Math.ceil(cooldown.remainingMs / (1000 * 60 * 60));
+    cooldownHtml = `<div class="cooldown-notice">⏳ Você já deixou um depoimento neste boicotado. Aguarde cerca de ${hrs}h para comentar novamente aqui.</div>`;
+  } else {
+    cooldownHtml = `
+      <div class="comment-form" id="comment-form-${b.id}">
+        <div class="comment-form-row">
+          <input class="comment-input-name" id="cname-${b.id}" type="text" placeholder="Seu nome *" maxlength="40" value="${escapeHtml(savedName)}" ${savedName ? 'readonly title="Nome salvo automaticamente"' : ''}>
+          <div class="comment-vote-choice">
+            <button type="button" class="choice-btn ${commentVoteChoice[b.id] === 'valid' ? 'selected-valid' : ''}" onclick="setCommentVote('${b.id}','valid',this)">👍 Válido</button>
+            <button type="button" class="choice-btn ${commentVoteChoice[b.id] === 'remove' ? 'selected-remove' : ''}" onclick="setCommentVote('${b.id}','remove',this)">👎 Remover</button>
+          </div>
+        </div>
+        <textarea class="comment-textarea" id="ctext-${b.id}" placeholder="Seu depoimento (máx. 50 caracteres)..." maxlength="50" oninput="updateCharCount('${b.id}')"></textarea>
+        <div class="comment-form-footer">
+          <span class="char-counter" id="ccount-${b.id}">0 / 50</span>
+          <button type="button" class="btn-comment-submit" onclick="submitComment('${b.id}')">Enviar Depoimento</button>
+        </div>
+      </div>`;
+  }
+
+  const shareUrl = window.location.origin + window.location.pathname + '#boicotado-' + encodeURIComponent(b.id);
+  const shareText = encodeURIComponent(`Conheça este boicote no Eu Boicoto: ${b.name} (${b.city} - ${b.state})`);
+  const shareUrlEnc = encodeURIComponent(shareUrl);
+
+  document.getElementById('detail-body').innerHTML = `
+    <div style="margin-bottom:16px">
+      <div class="boycott-name" style="font-size:20px;margin-bottom:6px"><span class="red-star">★</span>${escapeHtml(b.name)}</div>
+      <div class="boycott-meta">
+        <span>${cat ? cat.icon + ' ' + cat.label : b.category}</span>
+        <span>📍 ${b.address ? escapeHtml(b.address) + ' · ' : ''}${escapeHtml(b.neighborhood)} · ${escapeHtml(b.city)} · ${escapeHtml(b.state)}</span>
+        <span>📅 ${b.dateAdded}</span>
+      </div>
+    </div>
+
+    <p class="boycott-description">${escapeHtml(b.description)}</p>
+
+    ${(b.proofLinks || []).length ? `
+    <div class="proof-links">
+      ${b.proofLinks.map(l => `<a class="proof-link" href="${escapeHtml(l)}" target="_blank" rel="noopener">🔗 ${escapeHtml(l.length > 50 ? l.slice(0, 50) + '...' : l)}</a>`).join('')}
+    </div>` : ''}
+
+    <!-- Compartilhar Link -->
+    <div class="detail-share-bar">
+      <button type="button" class="btn-share" onclick="copyBoycottLink('${b.id}')">🔗 Copiar Link</button>
+    </div>
+
+    <!-- Thermometer -->
+    <div class="thermometer-section">
+      <div class="thermometer-labels">
+        <span class="label-valid">${validPct}% Boicote Válido</span>
+        <span class="label-remove">${100 - validPct}% Remover</span>
+      </div>
+      <div class="thermometer-bar">
+        <div class="thermometer-fill-valid" style="width:${validPct}%"></div>
+      </div>
+      <div class="thermometer-votes">
+        <button class="vote-btn ${userVote === 'valid' ? 'voted-valid' : ''}" onclick="handleDetailVote('${b.id}', 'valid')">👍 Boicote Válido (${b.votes.valid})</button>
+        <button class="vote-btn ${userVote === 'remove' ? 'voted-remove' : ''}" onclick="handleDetailVote('${b.id}', 'remove')">👎 Remover Boicote (${b.votes.remove})</button>
+      </div>
+    </div>
+
+    <!-- Depoimentos -->
+    <div class="comments-section" style="padding:16px 0 0;border-top:1px solid var(--border);margin-top:16px">
+      ${cooldownHtml}
+      <div class="comments-title" style="margin-top:16px">💬 Depoimentos (${(b.comments || []).length})</div>
+      <div class="comments-table-wrap">
+        ${(b.comments || []).length === 0
+          ? '<p style="font-size:13px;color:var(--text-muted);text-align:center;padding:12px">Nenhum depoimento ainda. Seja o primeiro!</p>'
+          : `<table class="comments-table">
+              <thead>
+                <tr>
+                  <th>Nome</th>
+                  <th>Depoimento</th>
+                  <th>Joinhas</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${(b.comments || []).map((c, idx) => `
+                  <tr>
+                    <td>
+                      <strong>${escapeHtml(c.name)}</strong>
+                    </td>
+                    <td>${escapeHtml(c.text)}</td>
+                    <td>
+                      <div class="comment-actions">
+                        <button type="button" class="btn-comment-vote" onclick="voteComment('${b.id}', ${idx}, 'like')">👍 ${c.likes || 0}</button>
+                        <button type="button" class="btn-comment-vote" onclick="voteComment('${b.id}', ${idx}, 'dislike')">👎 ${c.dislikes || 0}</button>
+                        <button type="button" class="btn-comment-vote" onclick="reportComment('${b.id}', ${idx})" title="Denunciar depoimento">🚩 ${c.reports || 0}</button>
+                      </div>
+                    </td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>`}
+      </div>
+    </div>`;
+
+  document.getElementById('home-view').style.display = 'none';
+  document.getElementById('detail-view').style.display = 'block';
+  renderAdSidebar(b.category);
+  if (!preserveScroll) {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+
+function closeBoycottDetail() {
+  document.getElementById('detail-view').style.display = 'none';
+  document.getElementById('home-view').style.display = 'block';
+  renderAdSidebar();
+}
+
+function handleDetailVote(id, voteType) {
+  castVote(id, voteType);
+  openBoycottDetail(id, true);
+}
+
+function voteComment(boycottId, idx, type) {
+  const data = getAllBoycotts();
+  const b = data.find(x => x.id === boycottId);
+  if (!b || !b.comments || !b.comments[idx]) return;
+  const c = b.comments[idx];
+  if (type === 'like') c.likes = (c.likes || 0) + 1;
+  else c.dislikes = (c.dislikes || 0) + 1;
+  localStorage.setItem(KEYS.boycotts, JSON.stringify(data));
+  openBoycottDetail(boycottId, true);
+}
+
+function reportComment(boycottId, idx) {
+  const data = getAllBoycotts();
+  const b = data.find(x => x.id === boycottId);
+  if (!b || !b.comments || !b.comments[idx]) return;
+  const c = b.comments[idx];
+  c.reports = (c.reports || 0) + 1;
+  if (c.reports > 10) {
+    b.comments.splice(idx, 1);
+    showToast('🗑️ Depoimento removido automaticamente após mais de 10 denúncias.', 'info');
+  } else {
+    showToast(`🚩 Depoimento denunciado (${c.reports}/11).`, 'info');
+  }
+  localStorage.setItem(KEYS.boycotts, JSON.stringify(data));
+  openBoycottDetail(boycottId, true);
+}
+
+function setCommentVote(id, vote, btn) {
+  commentVoteChoice[id] = vote;
+  const parent = btn.closest('.comment-vote-choice');
+  parent.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('selected-valid', 'selected-remove'));
+  btn.classList.add(vote === 'valid' ? 'selected-valid' : 'selected-remove');
+}
+
+function updateCharCount(id) {
+  const ta = document.getElementById('ctext-' + id);
+  const counter = document.getElementById('ccount-' + id);
+  if (!ta || !counter) return;
+  const len = ta.value.length;
+  counter.textContent = `${len} / 50`;
+  counter.className = 'char-counter' + (len >= 48 ? ' danger' : len >= 40 ? ' warn' : '');
+}
+
+function submitComment(id) {
+  const cooldown = canCommentOnBoycott(id);
+  if (!cooldown.allowed) {
+    showToast('Aguarde 24 horas para comentar novamente neste boicotado.', 'error');
+    return;
+  }
+
+  const nameEl = document.getElementById('cname-' + id);
+  const textEl = document.getElementById('ctext-' + id);
+  const name = nameEl.value.trim();
+  const text = textEl.value.trim();
+
+  if (!name) { showToast('Digite seu nome para comentar.', 'error'); return; }
+  if (!text) { showToast('Escreva seu depoimento.', 'error'); return; }
+  if (text.length > 50) { showToast('Máximo de 50 caracteres.', 'error'); return; }
+
+  const vote = commentVoteChoice[id] || 'valid';
+  const filteredText = filterBadWords(text);
+  const filteredName = filterBadWords(name);
+
+  saveUserName(filteredName);
+  recordCommentTimestamp(id);
+
+  addComment(id, {
+    name: filteredName,
+    vote,
+    text: filteredText,
+    date: new Date().toISOString().split('T')[0]
+  });
+
+  showToast('✅ Depoimento publicado!', 'success');
+  openBoycottDetail(id);
+}
+
+function setupAdSidebar() {
+  const curtain = document.getElementById('ad-curtain');
+  const toggleBtn = document.getElementById('ad-curtain-toggle');
+  const closeBtn = document.getElementById('btn-close-curtain');
+  if (!curtain || !toggleBtn || !closeBtn) return;
+
+  closeBtn.addEventListener('click', () => {
+    curtain.classList.remove('open');
+  });
+
+  renderAdSidebar();
+}
+
+function renderAdSidebar(preferredCategory = '') {
+  const curtain = document.getElementById('ad-curtain');
+  const content = document.getElementById('ad-sidebar-content');
+  if (!curtain || !content) return;
+
+  const allActive = getAdvertisers('approved').filter(isAdActive);
+  let activeAds = allActive.filter(a => {
+    const aCountry = a.country || 'BR';
+    if (searchState.country && aCountry !== searchState.country) return false;
+    if (a.state && searchState.state && normalizeStr(a.state) !== normalizeStr(searchState.state)) return false;
+    if (a.city && searchState.city && !fuzzyMatch(a.city, searchState.city)) return false;
+    return true;
+  });
+
+  if (!activeAds.length) {
+    content.innerHTML = `<p style="font-size:13px;color:var(--text-muted);text-align:center">Nenhum anúncio ativo nesta região.</p>`;
+    return;
+  }
+
+  // Revezamento aleatório por atualização de página, priorizando categoria parecida e destaques
+  activeAds = activeAds
+    .map(ad => ({ ad, rand: Math.random() }))
+    .sort((a, b) => {
+      const catMatchA = preferredCategory && a.ad.category === preferredCategory ? 1 : 0;
+      const catMatchB = preferredCategory && b.ad.category === preferredCategory ? 1 : 0;
+      if (catMatchB !== catMatchA) return catMatchB - catMatchA;
+      if ((b.ad.featured ? 1 : 0) !== (a.ad.featured ? 1 : 0)) return (b.ad.featured ? 1 : 0) - (a.ad.featured ? 1 : 0);
+      return a.rand - b.rand;
+    })
+    .map(x => x.ad)
+    .slice(0, 3);
+
+  content.innerHTML = activeAds.map(ad => {
+    const url = ad.website || '#';
+    const locText = [ad.city, ad.state].filter(Boolean).join('/') || (COUNTRIES.find(c => c.code === (ad.country || 'BR'))?.name || 'Brasil');
+    return `
+      <a class="ad-sidebar-card" style="margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border)" href="${escapeHtml(url)}" ${ad.website ? 'target="_blank" rel="noopener"' : 'onclick="openModal(\'modal-anuncio\');return false"'}>
+        <span class="ad-sidebar-badge">${ad.featured ? '⭐ Destaque' : '📢 Sugestão'}</span>
+        ${ad.image ? `<img src="${escapeHtml(ad.image)}" alt="${escapeHtml(ad.businessName)}" style="width:100%;border-radius:8px;margin-bottom:10px">` : ''}
+        <div class="ad-sidebar-title">${escapeHtml(ad.businessName)}</div>
+        <div class="ad-sidebar-desc">${escapeHtml(ad.description)}</div>
+        <div class="ad-sidebar-loc">📍 ${escapeHtml(locText)}</div>
+        <span class="ad-sidebar-cta">${ad.website ? '💬 Falar no WhatsApp / Site →' : '📢 Saiba Mais'}</span>
+      </a>`;
+  }).join('');
+}
+
+// ---- Advertisers (apenas na cortina lateral) ----
+function renderAdvertisers() {
+  renderAdSidebar();
+}
+
+// ---- Modals & Forms ----
+function openModal(id) {
+  document.getElementById(id).classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('show');
+  document.body.style.overflow = '';
+}
+
+function setupModals() {
+  document.querySelectorAll('.modal-overlay').forEach(overlay => {
+    overlay.addEventListener('click', e => {
+      if (e.target === overlay) closeModal(overlay.id);
+    });
+  });
+
+  // Populate categories (compartilhadas entre denunciados e anunciantes)
+  const catOpts = '<option value="">Selecione a Categoria</option>' +
+    CATEGORIES.map(c => `<option value="${c.id}">${c.icon} ${c.label}</option>`).join('');
+  document.getElementById('d-category').innerHTML = catOpts;
+  document.getElementById('a-category').innerHTML = catOpts;
+
+  // Populate BR states in modals
+  const stateOpts = '<option value="">Selecione o Estado</option>' +
+    STATES.map(s => `<option value="${s.code}">${s.code} — ${s.name}</option>`).join('');
+  document.getElementById('d-state').innerHTML = stateOpts;
+  document.getElementById('a-state').innerHTML = stateOpts;
+
+  // Country toggle in Denúncia
+  document.getElementById('d-country').addEventListener('change', e => {
+    const isBR = e.target.value === 'BR';
+    document.getElementById('d-br-location').style.display = isBR ? '' : 'none';
+    document.getElementById('d-intl-location').style.display = isBR ? 'none' : '';
+    runDuplicateCheck();
+  });
+
+  // Country toggle in Anúncio
+  document.getElementById('a-country').addEventListener('change', e => {
+    const isBR = e.target.value === 'BR';
+    document.getElementById('a-br-location').style.display = isBR ? '' : 'none';
+    document.getElementById('a-intl-location').style.display = isBR ? 'none' : '';
+  });
+
+  setupCascade('d-state', 'd-city');
+  setupCascade('a-state', 'a-city');
+
+  // Duplicate check listeners
+  ['d-name', 'd-state', 'd-city', 'd-state-text', 'd-city-text'].forEach(id => {
+    document.getElementById(id).addEventListener('input', runDuplicateCheck);
+    document.getElementById(id).addEventListener('change', runDuplicateCheck);
+  });
+
+  document.getElementById('btn-submit-denuncia').addEventListener('click', submitDenuncia);
+  document.getElementById('btn-submit-anuncio').addEventListener('click', submitAnuncio);
+}
+
+function setupCascade(stateId, cityId) {
+  const sEl = document.getElementById(stateId);
+  const cEl = document.getElementById(cityId);
+  sEl.addEventListener('change', () => {
+    if (sEl.value && CITIES[sEl.value]) {
+      cEl.disabled = false;
+      cEl.innerHTML = '<option value="">Selecione a Cidade</option>' +
+        CITIES[sEl.value].map(c => `<option value="${c}">${c}</option>`).join('');
+    } else {
+      cEl.disabled = true;
+      cEl.innerHTML = '<option value="">Selecione a Cidade</option>';
+    }
+  });
+}
+
+function runDuplicateCheck() {
+  const country = document.getElementById('d-country').value;
+  const name = document.getElementById('d-name').value.trim();
+  const state = country === 'BR' ? document.getElementById('d-state').value : document.getElementById('d-state-text').value.trim();
+  const city = country === 'BR' ? document.getElementById('d-city').value : document.getElementById('d-city-text').value.trim();
+
+  const warnEl = document.getElementById('duplicate-warning');
+  const dups = checkDuplicateBoycott({ name, country, state, city });
+
+  if (!dups.length) {
+    warnEl.style.display = 'none';
+    warnEl.innerHTML = '';
+    return;
+  }
+
+  warnEl.style.display = 'block';
+  warnEl.innerHTML = `
+    <strong>⚠️ Este estabelecimento já foi denunciado!</strong>
+    <ul>
+      ${dups.slice(0, 3).map(d => `
+        <li>
+          <strong>${escapeHtml(d.name)}</strong> (${escapeHtml(d.city)}/${escapeHtml(d.state)})
+          ${d.status === 'approved' ? `<button type="button" class="btn-dup-view" onclick="closeModal('modal-denuncia');openBoycottDetail('${d.id}')">Ver página</button>` : '<em>(aguardando aprovação)</em>'}
+        </li>`).join('')}
+    </ul>
+    <button type="button" class="btn-dup-view" style="margin-left:0;margin-top:4px" onclick="document.getElementById('duplicate-warning').style.display='none'">✓ Continuar mesmo assim (outro endereço/filial)</button>`;
+}
+
+function submitDenuncia() {
+  const country = document.getElementById('d-country').value;
+  const name = document.getElementById('d-name').value.trim();
+  const category = document.getElementById('d-category').value;
+  const state = country === 'BR' ? document.getElementById('d-state').value : document.getElementById('d-state-text').value.trim();
+  const city = country === 'BR' ? document.getElementById('d-city').value : document.getElementById('d-city-text').value.trim();
+  const neighborhood = document.getElementById('d-neighborhood').value.trim();
+  const streetType = document.getElementById('d-street-type').value;
+  const street = document.getElementById('d-street').value.trim();
+  const number = document.getElementById('d-number').value.trim();
+  const complement = document.getElementById('d-complement').value.trim();
+  const description = document.getElementById('d-description').value.trim();
+
+  if (!name || !category || !state || !city || !neighborhood || !street || !number || !description) {
+    showToast('Preencha todos os campos obrigatórios (*).', 'error');
+    return;
+  }
+
+  const address = `${streetType} ${street}, ${number}${complement ? ' - ' + complement : ''}`;
+  const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+  const isAdvertiser = (typeof getAllAdvertisers === 'function' ? getAllAdvertisers() : []).find(a =>
+    norm(a.name) === norm(name) && (!norm(a.address) || norm(a.address) === norm(address))
+  );
+  if (isAdvertiser) {
+    showToast('❌ Este estabelecimento é um anunciante ativo na plataforma e não pode ser denunciado.', 'error');
+    return;
+  }
+
+  const duplicate = (typeof getBoycotts === 'function' ? getBoycotts() : []).find(b =>
+    norm(b.name) === norm(name) && norm(b.address) === norm(address) && norm(b.city) === norm(city)
+  );
+  if (duplicate) {
+    showToast('⚠️ Este estabelecimento neste endereço já está cadastrado!', 'error');
+    return;
+  }
+
+  const proofLinks = [...document.querySelectorAll('.proof-link-input')]
+    .map(i => i.value.trim()).filter(Boolean);
+
+  saveBoycott({
+    id: generateId('b'),
+    country,
+    name: filterBadWords(name),
+    category,
+    state,
+    city,
+    neighborhood: filterBadWords(neighborhood),
+    address: filterBadWords(address),
+    description: filterBadWords(description),
+    proofLinks,
+    dateAdded: new Date().toISOString().split('T')[0],
+    status: 'approved',
+    votes: { valid: 0, remove: 0 },
+    comments: []
+  });
+
+  document.getElementById('form-denuncia').reset();
+  document.getElementById('duplicate-warning').style.display = 'none';
+  closeModal('modal-denuncia');
+  renderStats();
+  renderResults();
+  showToast('✅ Denúncia publicada com sucesso!', 'success');
+}
+
+function copyBoycottLink(id, isInstagram) {
+  const url = window.location.origin + window.location.pathname + '#boicotado-' + encodeURIComponent(id);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => {
+      showToast(isInstagram ? '🔗 Link copiado! Cole no seu Story ou Bio do Instagram.' : '🔗 Link copiado para a área de transferência!', 'success');
+    }).catch(() => {
+      showToast('🔗 Link: ' + url, 'info');
+    });
+  } else {
+    showToast('🔗 Link: ' + url, 'info');
+  }
+}
+
+function compressAdImage(file) {
+  return new Promise(resolve => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 600;
+        let w = img.width, h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+          else { w = Math.round(w * maxDim / h); h = maxDim; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.8));
+      };
+      img.onerror = () => resolve(null);
+      img.src = e.target.result;
+    };
+    reader.onerror = () => resolve(null);
+    reader.readAsDataURL(file);
+  });
+}
+
+async function submitAnuncio() {
+  const country = document.getElementById('a-country').value;
+  const ownerName = document.getElementById('a-owner').value.trim();
+  const businessName = document.getElementById('a-business').value.trim();
+  const type = document.getElementById('a-type').value;
+  const category = document.getElementById('a-category').value;
+  const state = country === 'BR' ? document.getElementById('a-state').value : document.getElementById('a-state-text').value.trim();
+  const city = country === 'BR' ? document.getElementById('a-city').value : document.getElementById('a-city-text').value.trim();
+  const neighborhood = document.getElementById('a-neighborhood').value.trim();
+  const address = document.getElementById('a-address').value.trim();
+  const phone = document.getElementById('a-phone').value.trim();
+  const website = document.getElementById('a-website').value.trim();
+  const description = document.getElementById('a-description').value.trim();
+  const email = document.getElementById('a-email').value.trim();
+  const planEl = document.getElementById('a-plan');
+  const planDays = planEl ? parseInt(planEl.value, 10) : 30;
+  const planLabel = planEl ? planEl.options[planEl.selectedIndex].text : '1 mês — R$ 300,00';
+  const imageInput = document.getElementById('a-image');
+
+  if (!ownerName || !businessName || !type || !category || !state || !city || !email) {
+    showToast('Preencha todos os campos obrigatórios (*).', 'error');
+    return;
+  }
+
+  let image = null;
+  if (imageInput && imageInput.files && imageInput.files[0]) {
+    image = await compressAdImage(imageInput.files[0]);
+  }
+
+  saveAdvertiser({
+    id: generateId('a'),
+    country,
+    ownerName,
+    businessName,
+    type,
+    category,
+    state,
+    city,
+    neighborhood,
+    address,
+    phone,
+    website,
+    description,
+    email,
+    planDays,
+    planLabel,
+    image,
+    status: 'pending',
+    featured: false,
+    dateAdded: new Date().toISOString().split('T')[0]
+  });
+
+  document.getElementById('form-anuncio').reset();
+  closeModal('modal-anuncio');
+  showToast('📢 Interesse enviado! Entraremos em contato pelo email informado.', 'success');
+}
+
+// ---- Toast & Helpers ----
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  setTimeout(() => { t.className = 'toast'; }, 3500);
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+}

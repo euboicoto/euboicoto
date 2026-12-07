@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Boicote — Plataforma colaborativa de boicote. Busque e denuncie estabelecimentos boicotados na sua região. Encontre alternativas éticas locais.">
+  <meta property="og:title" content="Eu Boicoto — Plataforma de Boicote Colaborativa">
+  <meta property="og:description" content="Busque estabelecimentos boicotados por bairro, cidade e estado. Denuncie e ajude a comunidade.">
+  <title>Eu Boicoto — Plataforma Colaborativa de Boicote</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-left">
+        <button class="btn-nav btn-anunciar" onclick="openModal('modal-anuncio')">📢 Anuncie Aqui</button>
+      </div>
+      <a href="index.html" class="logo">
+        <img src="assets/logo.jpg" alt="Eu Boicoto" class="logo-img-sm">
+        <span class="logo-text"><span>Eu Boicoto</span></span>
+      </a>
+      <nav class="header-nav">
+        <button class="btn-nav btn-primary" onclick="openModal('modal-denuncia')">➕ Denunciar</button>
+        <button class="btn-theme-toggle" id="btn-theme-toggle" title="Alternar modo claro/escuro" aria-label="Alternar tema">☀️</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- HERO / SEARCH -->
+  <section class="hero hero-clean">
+    <div class="hero-art-box">
+      <img src="assets/hero-banner.jpg" alt="Eu Boicoto" class="hero-art-img">
+      <!-- Search Bar em cima da imagem abaixo centralizado -->
+      <div class="search-wrapper hero-search-overlay">
+        <div class="search-bar">
+          <span class="search-icon">🔍</span>
+          <input
+            class="search-input"
+            id="search-input"
+            type="text"
+            placeholder="Digite o nome do estabelecimento..."
+            autocomplete="off"
+            aria-label="Buscar estabelecimento"
+          >
+          <button class="btn-nearby" id="btn-nearby" title="Localizar boicotados próximos a você">📍 Perto de mim</button>
+          <button class="btn-search" id="btn-search">Buscar</button>
+        </div>
+        <div class="autocomplete-dropdown" id="autocomplete-dropdown"></div>
+      </div>
+    </div>
+
+    <h1>Conheça os <span>Boicotados</span></h1>
+    <p>Busque por nome ou localidade e denuncie comercio e estabelecimentos.</p>
+  </section>
+
+  <!-- STATS BAR -->
+  <div class="stats-bar">
+    <div class="stats-inner">
+      <div class="stat-item">
+        <span class="stat-number" id="stat-total">0</span>
+        <span class="stat-label">Boicotados</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-number" id="stat-states">0</span>
+        <span class="stat-label">Estados Cobertos</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS (HOME VIEW) -->
+  <main class="results-section" id="home-view">
+    <div class="results-header">
+      <h2 class="results-title" id="results-title">Últimos 10 Boicotados</h2>
+      <span class="results-count" id="results-count">0 encontrados</span>
+    </div>
+
+    <div class="boycott-grid" id="boycott-results"></div>
+  </main>
+
+  <!-- DETAIL VIEW (PÁGINA DO BOICOTADO) -->
+  <section class="results-section detail-view" id="detail-view" style="display:none">
+    <button class="btn-back-home" id="btn-back-home" onclick="closeBoycottDetail()">← Voltar para Home</button>
+    <div class="detail-card" id="detail-body"></div>
+  </section>
+
+  <!-- CORTINA RODAPÉ (ANÚNCIO SUGERIDO) -->
+  <aside class="ad-curtain open" id="ad-curtain">
+    <button type="button" class="ad-curtain-toggle" id="ad-curtain-toggle" title="Recolher / Mostrar Anúncio" onclick="document.getElementById('ad-curtain').classList.toggle('open')">
+      📢 Anúncio
+    </button>
+    <div class="ad-curtain-inner">
+      <div class="ad-curtain-header">
+        <span>⭐ Sugestão</span>
+        <button class="ad-curtain-close" id="btn-close-curtain" title="Recolher cortina">✕</button>
+      </div>
+      <div class="ad-curtain-body" id="ad-sidebar-content"></div>
+      <button class="btn-cta-ad" style="width:100%;margin-top:16px" onclick="openModal('modal-anuncio')">📢 Anuncie Aqui</button>
+    </div>
+  </aside>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-inner" style="justify-content:center">
+      <div class="footer-links" style="justify-content:center">
+        <span class="footer-link" style="opacity:0.6;cursor:default" aria-label="Email">
+          <span class="link-icon">✉️</span> Email
+        </span>
+        <span class="footer-link" style="opacity:0.6;cursor:default" aria-label="Facebook">
+          <span class="link-icon">📘</span> Facebook
+        </span>
+        <a class="footer-link" href="https://t.me/euboicoto" target="_blank" rel="noopener" aria-label="Telegram">
+          <span class="link-icon">✈️</span> Telegram
+        </a>
+      </div>
+    </div>
+    <div class="footer-copy" style="text-align:center">
+      © 2026 <a href="index.html">Eu Boicoto.com</a>. Plataforma colaborativa. Todos os Direitos reservados. 1.0v
+    </div>
+  </footer>
+
+  <!-- MODAL: DETALHES DO BOICOTADO -->
+  <div class="modal-overlay" id="modal-detail" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h2 class="modal-title" id="detail-title">🚫 Detalhes do <span>Boicotado</span></h2>
+        <button class="btn-modal-close" onclick="closeModal('modal-detail')" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body" id="detail-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: DENÚNCIA -->
+  <div class="modal-overlay" id="modal-denuncia" role="dialog" aria-modal="true" aria-labelledby="modal-denuncia-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-denuncia-title">➕ Denunciar <span>Estabelecimento</span></h2>
+        <button class="btn-modal-close" onclick="closeModal('modal-denuncia')" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="form-denuncia" onsubmit="return false">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="d-country">País <span class="form-required">*</span></label>
+              <select class="form-select" id="d-country" required>
+                <option value="BR">🇧🇷 Brasil</option>
+                <option value="US">🇺🇸 Estados Unidos</option>
+                <option value="PT">🇵🇹 Portugal</option>
+                <option value="JP">🇯🇵 Japão</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="d-category">Categoria <span class="form-required">*</span></label>
+              <select class="form-select" id="d-category" required>
+                <option value="">Selecione a Categoria</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="d-name">Nome do Estabelecimento <span class="form-required">*</span></label>
+            <input class="form-input" id="d-name" type="text" placeholder="Ex: Supermercado XYZ" maxlength="120" required>
+          </div>
+
+          <div class="form-row" id="d-br-location">
+            <div class="form-group">
+              <label class="form-label" for="d-state">Estado <span class="form-required">*</span></label>
+              <select class="form-select" id="d-state">
+                <option value="">Selecione o Estado</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="d-city">Cidade <span class="form-required">*</span></label>
+              <select class="form-select" id="d-city" disabled>
+                <option value="">Selecione a Cidade</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row" id="d-intl-location" style="display:none">
+            <div class="form-group">
+              <label class="form-label" for="d-state-text">Estado / Região <span class="form-required">*</span></label>
+              <input class="form-input" id="d-state-text" type="text" placeholder="Ex: CA, Lisboa, Tokyo" maxlength="60">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="d-city-text">Cidade <span class="form-required">*</span></label>
+              <input class="form-input" id="d-city-text" type="text" placeholder="Nome da cidade" maxlength="80">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="d-neighborhood">Bairro <span class="form-required">*</span></label>
+            <input class="form-input" id="d-neighborhood" type="text" placeholder="Nome do bairro" maxlength="80" required>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="d-street-type">Tipo de Endereço <span class="form-required">*</span></label>
+              <select class="form-select" id="d-street-type" required>
+                <option value="Rua">Rua</option>
+                <option value="Avenida">Avenida</option>
+                <option value="Travessa">Travessa</option>
+                <option value="Alameda">Alameda</option>
+                <option value="Praça">Praça</option>
+                <option value="Esquina">Esquina</option>
+                <option value="Estrada">Estrada</option>
+                <option value="Rodovia">Rodovia</option>
+                <option value="Outro">Outro</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="d-street">Logradouro <span class="form-required">*</span></label>
+              <input class="form-input" id="d-street" type="text" placeholder="Ex: Paulista, das Flores..." maxlength="120" required>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="d-number">Número <span class="form-required">*</span></label>
+              <input class="form-input" id="d-number" type="number" min="0" inputmode="numeric" placeholder="Somente números" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="d-complement">Complemento / Outros (Loja, Sala...)</label>
+              <input class="form-input" id="d-complement" type="text" placeholder="Ex: Loja 12, Sala 3, Shopping..." maxlength="80">
+            </div>
+          </div>
+
+          <!-- Alerta de Duplicata -->
+          <div class="duplicate-warning" id="duplicate-warning" style="display:none"></div>
+
+          <div class="form-group">
+            <label class="form-label" for="d-description">Motivo do Boicote (máx. 100 caracteres) <span class="form-required">*</span></label>
+            <textarea class="form-textarea" id="d-description" placeholder="Descreva o motivo do boicote (máx. 100 caracteres)..." maxlength="100" required></textarea>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Links de Prova (até 3, opcional)</label>
+            <div class="proof-links-container" id="proof-links-container">
+              <div class="proof-link-input-row">
+                <input class="form-input proof-link-input" type="url" placeholder="https://link-de-prova-1.com">
+              </div>
+              <div class="proof-link-input-row">
+                <input class="form-input proof-link-input" type="url" placeholder="https://link-de-prova-2.com">
+              </div>
+              <div class="proof-link-input-row">
+                <input class="form-input proof-link-input" type="url" placeholder="https://link-de-prova-3.com">
+              </div>
+            </div>
+            <div class="form-hint">Cole links de reportagens, vídeos, posts ou outras evidências (não precisa preencher os 3)</div>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn-cancel" onclick="closeModal('modal-denuncia')">Cancelar</button>
+            <button type="button" class="btn-submit-red" id="btn-submit-denuncia">🚫 Enviar Denúncia</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ANUNCIAR -->
+  <div class="modal-overlay" id="modal-anuncio" role="dialog" aria-modal="true" aria-labelledby="modal-anuncio-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title gold" id="modal-anuncio-title">📢 Quero <span>Anunciar</span></h2>
+        <button class="btn-modal-close" onclick="closeModal('modal-anuncio')" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:13px;color:var(--text-muted);margin-bottom:20px;line-height:1.6">
+          Preencha seus dados e entraremos em contato pelo email informado com nossa tabela de preços e formas de pagamento.
+          Após a confirmação do pagamento, seu anúncio será publicado.
+        </p>
+        <form id="form-anuncio" onsubmit="return false">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="a-owner">Nome do Proprietário <span class="form-required">*</span></label>
+              <input class="form-input" id="a-owner" type="text" placeholder="Seu nome completo" maxlength="80" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="a-business">Nome do Estabelecimento <span class="form-required">*</span></label>
+              <input class="form-input" id="a-business" type="text" placeholder="Nome do seu negócio" maxlength="100" required>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="a-country">País <span class="form-required">*</span></label>
+              <select class="form-select" id="a-country" required>
+                <option value="BR">🇧🇷 Brasil</option>
+                <option value="US">🇺🇸 Estados Unidos</option>
+                <option value="PT">🇵🇹 Portugal</option>
+                <option value="JP">🇯🇵 Japão</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="a-type">Tipo <span class="form-required">*</span></label>
+              <select class="form-select" id="a-type" required>
+                <option value="">Selecione</option>
+                <option value="fisico">🏪 Físico (endereço)</option>
+                <option value="virtual">🌐 Virtual (site/app)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="a-category">Categoria <span class="form-required">*</span></label>
+            <select class="form-select" id="a-category" required>
+              <option value="">Selecione a Categoria</option>
+            </select>
+          </div>
+
+          <div class="form-row" id="a-br-location">
+            <div class="form-group">
+              <label class="form-label" for="a-state">Estado <span class="form-required">*</span></label>
+              <select class="form-select" id="a-state">
+                <option value="">Estado</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="a-city">Cidade <span class="form-required">*</span></label>
+              <select class="form-select" id="a-city" disabled>
+                <option value="">Cidade</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row" id="a-intl-location" style="display:none">
+            <div class="form-group">
+              <label class="form-label" for="a-state-text">Estado / Região <span class="form-required">*</span></label>
+              <input class="form-input" id="a-state-text" type="text" placeholder="Ex: CA, Lisboa, Tokyo" maxlength="60">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="a-city-text">Cidade <span class="form-required">*</span></label>
+              <input class="form-input" id="a-city-text" type="text" placeholder="Nome da cidade" maxlength="80">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="a-neighborhood">Bairro</label>
+              <input class="form-input" id="a-neighborhood" type="text" placeholder="Bairro de atuação" maxlength="80">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="a-phone">Telefone / WhatsApp</label>
+              <input class="form-input" id="a-phone" type="tel" placeholder="(00) 00000-0000" maxlength="20">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="a-address">Endereço Físico</label>
+            <input class="form-input" id="a-address" type="text" placeholder="Rua, número, complemento (se físico)" maxlength="150">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="a-website">Site / Link</label>
+            <input class="form-input" id="a-website" type="url" placeholder="https://seunegocio.com.br">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="a-description">Sobre o Negócio</label>
+            <textarea class="form-textarea" id="a-description" placeholder="Descreva brevemente seu negócio e o que oferece..." maxlength="300"></textarea>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="a-image">Logo ou Imagem do Anúncio (opcional)</label>
+            <input class="form-input" id="a-image" type="file" accept="image/png, image/jpeg, image/webp">
+            <div class="form-hint">Recomendado: 600×600 px (quadrado) ou 600×400 px, JPG/PNG, até 500 KB (redimensionamos automaticamente)</div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="a-plan">Plano Desejado (Prioridade: País &gt; Cidade &gt; Bairro) <span class="form-required">*</span></label>
+            <select class="form-select" id="a-plan" required>
+              <option value="pais-7">🇧🇷 Plano País — 1 semana (R$ 100,00)</option>
+              <option value="pais-30" selected>🇧🇷 Plano País — 1 mês (R$ 300,00)</option>
+              <option value="cidade-7">🏙️ Plano Cidade — 1 semana (R$ 80,00)</option>
+              <option value="cidade-30">🏙️ Plano Cidade — 1 mês (R$ 250,00)</option>
+              <option value="bairro-7">📍 Plano Bairro — 1 semana (R$ 50,00)</option>
+              <option value="bairro-30">📍 Plano Bairro — 1 mês (R$ 180,00)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="a-email">Email de Contato <span class="form-required">*</span></label>
+            <input class="form-input" id="a-email" type="email" placeholder="seu@email.com.br" required>
+            <div class="form-hint">Enviaremos nossa tabela de preços para este email</div>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn-cancel" onclick="closeModal('modal-anuncio')">Cancelar</button>
+            <button type="button" class="btn-submit-gold" id="btn-submit-anuncio">📢 Enviar Interesse</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- SCRIPTS -->
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
