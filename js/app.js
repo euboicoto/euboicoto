@@ -18,6 +18,10 @@ document.addEventListener('DOMContentLoaded', () => {
   setupModals();
   setupAdSidebar();
   renderResults();
+  if (location.hash === '#admin') openAdminPanel();
+  window.addEventListener('hashchange', function () {
+    if (location.hash === '#admin') openAdminPanel();
+  });
 });
 
 // ---- Theme Toggle (Dark / Light) ----
@@ -540,11 +544,21 @@ function renderAdSidebar(preferredCategory = '') {
   const allActive = getAdvertisers('approved').filter(isAdActive);
   let activeAds = allActive.filter(a => {
     const aCountry = a.country || 'BR';
+    // País diferente: não mostra
     if (searchState.country && aCountry !== searchState.country) return false;
+    // Plano País (sem estado/cidade) aparece em qualquer lugar do país
+    const isNational = !a.state && !a.city;
+    if (isNational) return true;
+    // Se usuário filtrou estado/cidade, tenta casar; senão mostra
     if (a.state && searchState.state && normalizeStr(a.state) !== normalizeStr(searchState.state)) return false;
     if (a.city && searchState.city && !fuzzyMatch(a.city, searchState.city)) return false;
     return true;
   });
+
+  // Fallback: se nada bateu com o filtro local, mostra todos os aprovados do país
+  if (!activeAds.length) {
+    activeAds = allActive.filter(a => (a.country || 'BR') === (searchState.country || 'BR'));
+  }
 
   if (!activeAds.length) {
     content.innerHTML = `<p style="font-size:13px;color:var(--text-muted);text-align:center">Nenhum anúncio ativo nesta região.</p>`;
@@ -568,13 +582,17 @@ function renderAdSidebar(preferredCategory = '') {
     const url = ad.website || '#';
     const locText = [ad.city, ad.state].filter(Boolean).join('/') || (COUNTRIES.find(c => c.code === (ad.country || 'BR'))?.name || 'Brasil');
     return `
-      <a class="ad-sidebar-card" style="margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border)" href="${escapeHtml(url)}" ${ad.website ? 'target="_blank" rel="noopener"' : 'onclick="openModal(\'modal-anuncio\');return false"'}>
+      <a class="ad-sidebar-card ad-curtain-card" href="${escapeHtml(url)}" ${ad.website ? 'target="_blank" rel="noopener"' : 'onclick="openModal(\'modal-anuncio\');return false"'}>
         <span class="ad-sidebar-badge">${ad.featured ? '⭐ Destaque' : '📢 Sugestão'}</span>
-        ${ad.image ? `<img src="${escapeHtml(ad.image)}" alt="${escapeHtml(ad.businessName)}" style="width:100%;border-radius:8px;margin-bottom:10px">` : ''}
-        <div class="ad-sidebar-title">${escapeHtml(ad.businessName)}</div>
-        <div class="ad-sidebar-desc">${escapeHtml(ad.description)}</div>
-        <div class="ad-sidebar-loc">📍 ${escapeHtml(locText)}</div>
-        <span class="ad-sidebar-cta">${ad.website ? '💬 Falar no WhatsApp / Site →' : '📢 Saiba Mais'}</span>
+        <div class="ad-curtain-card-body">
+          ${ad.image ? `<img class="ad-curtain-thumb" src="${escapeHtml(ad.image)}" alt="${escapeHtml(ad.businessName)}">` : ''}
+          <div class="ad-curtain-card-text">
+            <div class="ad-sidebar-title">${escapeHtml(ad.businessName)}</div>
+            <div class="ad-sidebar-desc">${escapeHtml((ad.description || '').slice(0, 90))}${(ad.description || '').length > 90 ? '…' : ''}</div>
+            <div class="ad-sidebar-loc">📍 ${escapeHtml(locText)}</div>
+          </div>
+        </div>
+        <span class="ad-sidebar-cta">${ad.website ? '💬 Contato / Site →' : '📢 Saiba Mais'}</span>
       </a>`;
   }).join('');
 }
@@ -811,7 +829,7 @@ function submitDenuncia() {
   closeModal('modal-denuncia');
   renderStats();
   renderResults();
-  showToast('✅ Denúncia publicada com sucesso!', 'success');
+  showToast('✅ Denúncia publicada e já disponível na lista!', 'success');
 }
 
 function copyBoycottLink(id, isInstagram) {
@@ -869,7 +887,11 @@ async function submitAnuncio() {
   const description = document.getElementById('a-description').value.trim();
   const email = document.getElementById('a-email').value.trim();
   const planEl = document.getElementById('a-plan');
-  const planDays = planEl ? parseInt(planEl.value, 10) : 30;
+  const planValue = planEl ? planEl.value : 'pais-30';
+  // plan value é tipo "pais-30" / "bairro-7" — extrair só os dias
+  const planDays = (typeof parsePlanDays === 'function')
+    ? parsePlanDays(planValue)
+    : (parseInt(String(planValue).replace(/\D/g, ''), 10) || 30);
   const planLabel = planEl ? planEl.options[planEl.selectedIndex].text : '1 mês — R$ 300,00';
   const imageInput = document.getElementById('a-image');
 
@@ -880,35 +902,50 @@ async function submitAnuncio() {
 
   let image = null;
   if (imageInput && imageInput.files && imageInput.files[0]) {
-    image = await compressAdImage(imageInput.files[0]);
+    try {
+      image = await compressAdImage(imageInput.files[0]);
+    } catch (e) {
+      showToast('Não foi possível processar a imagem. Tente outra (JPG/PNG menor).', 'error');
+      return;
+    }
   }
 
-  saveAdvertiser({
-    id: generateId('a'),
-    country,
-    ownerName,
-    businessName,
-    type,
-    category,
-    state,
-    city,
-    neighborhood,
-    address,
-    phone,
-    website,
-    description,
-    email,
-    planDays,
-    planLabel,
-    image,
-    status: 'pending',
-    featured: false,
-    dateAdded: new Date().toISOString().split('T')[0]
-  });
-
-  document.getElementById('form-anuncio').reset();
-  closeModal('modal-anuncio');
-  showToast('📢 Interesse enviado! Entraremos em contato pelo email informado.', 'success');
+  try {
+    const payload = {
+      id: generateId('a'),
+      country,
+      ownerName,
+      businessName,
+      name: businessName,
+      type,
+      category,
+      state,
+      city,
+      neighborhood,
+      address,
+      phone,
+      website,
+      description,
+      email,
+      planValue,
+      planDays,
+      planLabel,
+      image,
+      status: 'pending',
+      featured: false,
+      dateAdded: new Date().toISOString().split('T')[0]
+    };
+    saveAdvertiser(payload);
+    document.getElementById('form-anuncio').reset();
+    closeModal('modal-anuncio');
+    if (payload._imageDropped) {
+      showToast('📢 Interesse enviado! (imagem omitida por limite de armazenamento)', 'info');
+    } else {
+      showToast('📢 Interesse enviado! Entraremos em contato pelo email informado.', 'success');
+    }
+  } catch (err) {
+    showToast('Erro ao salvar anúncio. Tente sem imagem ou com imagem menor.', 'error');
+  }
 }
 
 // ---- Toast & Helpers ----
@@ -923,3 +960,98 @@ function escapeHtml(str) {
   if (!str) return '';
   return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
 }
+
+
+// ---- Admin: aprovar anúncios ----
+function openAdminPanel() {
+  var overlay = document.getElementById('modal-admin');
+  if (!overlay) return;
+  overlay.classList.add('show');
+  document.body.style.overflow = 'hidden';
+  document.getElementById('admin-login-view').style.display = '';
+  document.getElementById('admin-panel-view').style.display = 'none';
+  document.getElementById('admin-pass').value = '';
+  document.getElementById('admin-list').innerHTML = '';
+}
+
+async function adminLogin() {
+  var pass = (document.getElementById('admin-pass').value || '').trim();
+  if (!pass) { showToast('Digite a senha de admin.', 'error'); return; }
+  var ok = await checkAdminPass(pass);
+  if (!ok) { showToast('Senha incorreta.', 'error'); return; }
+  document.getElementById('admin-login-view').style.display = 'none';
+  document.getElementById('admin-panel-view').style.display = '';
+  renderAdminAds();
+}
+
+function renderAdminAds() {
+  var list = document.getElementById('admin-list');
+  if (!list) return;
+  var all = getAdvertisers('all');
+  var pending = all.filter(function (a) { return a.status === 'pending'; });
+  var approved = all.filter(function (a) { return a.status === 'approved'; });
+  var html = '';
+
+  html += '<h3 style="margin:0 0 10px;font-size:15px">⏳ Pendentes (' + pending.length + ')</h3>';
+  if (!pending.length) {
+    html += '<p style="color:var(--text-muted);font-size:13px;margin-bottom:18px">Nenhum anúncio aguardando aprovação.</p>';
+  } else {
+    pending.forEach(function (ad) {
+      html += adminAdCard(ad, true);
+    });
+  }
+
+  html += '<h3 style="margin:18px 0 10px;font-size:15px">✅ Aprovados ativos (' + approved.filter(isAdActive).length + ')</h3>';
+  approved.forEach(function (ad) {
+    html += adminAdCard(ad, false);
+  });
+
+  list.innerHTML = html;
+}
+
+function adminAdCard(ad, isPending) {
+  var loc = [ad.city, ad.state, ad.country || 'BR'].filter(Boolean).join(' / ');
+  var exp = ad.expiresAt ? new Date(ad.expiresAt).toLocaleDateString('pt-BR') : '—';
+  var img = ad.image
+    ? ('<img src="' + escapeHtml(ad.image) + '" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:8px">')
+    : '<div style="width:72px;height:72px;background:rgba(255,255,255,0.06);border-radius:8px;display:flex;align-items:center;justify-content:center">📷</div>';
+  var actions = '';
+  if (isPending) {
+    actions =
+      '<button type="button" class="btn-submit-gold" style="padding:8px 12px;font-size:12px" onclick="adminApprove(\'' + ad.id + '\', false)">Aprovar</button> ' +
+      '<button type="button" class="btn-submit-gold" style="padding:8px 12px;font-size:12px;background:var(--gold)" onclick="adminApprove(\'' + ad.id + '\', true)">Aprovar + Destaque</button> ' +
+      '<button type="button" class="btn-cancel" style="padding:8px 12px;font-size:12px" onclick="adminReject(\'' + ad.id + '\')">Rejeitar</button>';
+  } else {
+    actions =
+      '<span style="font-size:12px;color:var(--text-muted)">Expira: ' + exp + (ad.featured ? ' · ⭐ Destaque' : '') + '</span> ' +
+      '<button type="button" class="btn-cancel" style="padding:8px 12px;font-size:12px" onclick="adminReject(\'' + ad.id + '\')">Desativar</button>';
+  }
+  return (
+    '<div style="display:flex;gap:12px;padding:12px;margin-bottom:10px;border:1px solid var(--border);border-radius:12px;background:var(--bg-card)">' +
+      img +
+      '<div style="flex:1;min-width:0">' +
+        '<div style="font-weight:700">' + escapeHtml(ad.businessName || ad.name || '') + '</div>' +
+        '<div style="font-size:12px;color:var(--text-muted)">' + escapeHtml(loc) + '</div>' +
+        '<div style="font-size:12px;color:var(--text-secondary);margin:4px 0">' + escapeHtml((ad.description || '').slice(0, 120)) + '</div>' +
+        '<div style="font-size:11px;color:var(--text-muted)">' + escapeHtml(ad.planLabel || '') + ' · ' + escapeHtml(ad.email || '') + '</div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">' + actions + '</div>' +
+      '</div>' +
+    '</div>'
+  );
+}
+
+function adminApprove(id, featured) {
+  var ad = approveAdvertiser(id, { featured: !!featured });
+  if (!ad) { showToast('Anúncio não encontrado.', 'error'); return; }
+  showToast('✅ Anúncio aprovado' + (featured ? ' (destaque)' : '') + '!', 'success');
+  renderAdminAds();
+  if (typeof renderAdSidebar === 'function') renderAdSidebar();
+}
+
+function adminReject(id) {
+  rejectAdvertiser(id);
+  showToast('Anúncio desativado/rejeitado.', 'info');
+  renderAdminAds();
+  if (typeof renderAdSidebar === 'function') renderAdSidebar();
+}
+

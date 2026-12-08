@@ -360,7 +360,24 @@ function saveAdvertiser(advertiser) {
   const idx = data.findIndex(a => a.id === advertiser.id);
   if (idx >= 0) data[idx] = advertiser;
   else data.push(advertiser);
-  localStorage.setItem(KEYS.advertisers, JSON.stringify(data));
+  try {
+    localStorage.setItem(KEYS.advertisers, JSON.stringify(data));
+  } catch (err) {
+    // Quota excedida (imagem grande): tenta salvar sem a imagem
+    if (advertiser.image) {
+      advertiser.image = null;
+      if (idx >= 0) data[idx] = advertiser;
+      else data[data.length - 1] = advertiser;
+      try {
+        localStorage.setItem(KEYS.advertisers, JSON.stringify(data));
+        advertiser._imageDropped = true;
+      } catch (e2) {
+        throw e2;
+      }
+    } else {
+      throw err;
+    }
+  }
 
   // Se o anunciante estiver na lista de boicotados com mesmo nome e endereço, remove do boicote
   const boycotts = getAllBoycotts();
@@ -508,7 +525,44 @@ function recordCommentTimestamp(boycottId) {
 
 // Verifica se anúncio está ativo e dentro do prazo
 function isAdActive(ad) {
-  if (ad.status !== 'approved') return false;
+  if (!ad || ad.status !== 'approved') return false;
   if (!ad.expiresAt) return true;
-  return new Date(ad.expiresAt).getTime() > Date.now();
+  var t = new Date(ad.expiresAt).getTime();
+  if (isNaN(t)) return true; // data inválida não deve esconder o anúncio
+  return t > Date.now();
+}
+
+function parsePlanDays(planValue, planDaysField) {
+  if (typeof planDaysField === 'number' && !isNaN(planDaysField) && planDaysField > 0) {
+    return planDaysField;
+  }
+  var s = String(planValue || planDaysField || '');
+  var m = s.match(/(\d+)/);
+  return m ? parseInt(m[1], 10) : 30;
+}
+
+function approveAdvertiser(id, opts) {
+  opts = opts || {};
+  var data = getAllAdvertisers();
+  var ad = data.find(function (a) { return a.id === id; });
+  if (!ad) return null;
+  ad.status = 'approved';
+  if (typeof opts.featured === 'boolean') ad.featured = opts.featured;
+  var days = parsePlanDays(ad.planValue || ad.planLabel, ad.planDays);
+  ad.planDays = days;
+  var exp = new Date();
+  exp.setDate(exp.getDate() + days);
+  ad.expiresAt = exp.toISOString();
+  ad.approvedAt = new Date().toISOString();
+  localStorage.setItem(KEYS.advertisers, JSON.stringify(data));
+  return ad;
+}
+
+function rejectAdvertiser(id) {
+  var data = getAllAdvertisers();
+  var ad = data.find(function (a) { return a.id === id; });
+  if (!ad) return null;
+  ad.status = 'rejected';
+  localStorage.setItem(KEYS.advertisers, JSON.stringify(data));
+  return ad;
 }

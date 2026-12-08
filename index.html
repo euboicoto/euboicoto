@@ -395,6 +395,33 @@
     </div>
   </div>
 
+
+  <!-- MODAL: ADMIN ANÚNCIOS -->
+  <div class="modal-overlay" id="modal-admin" role="dialog" aria-modal="true" aria-labelledby="modal-admin-title">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-admin-title">🔐 Admin — <span>Anúncios</span></h2>
+        <button class="btn-modal-close" onclick="closeModal('modal-admin')" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="admin-login-view">
+          <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px">Entre com a senha de administrador para aprovar anúncios.</p>
+          <div class="form-group">
+            <label class="form-label" for="admin-pass">Senha</label>
+            <input class="form-input" id="admin-pass" type="password" placeholder="Senha admin" onkeydown="if(event.key==='Enter')adminLogin()">
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn-cancel" onclick="closeModal('modal-admin')">Cancelar</button>
+            <button type="button" class="btn-submit-gold" onclick="adminLogin()">Entrar</button>
+          </div>
+        </div>
+        <div id="admin-panel-view" style="display:none">
+          <div id="admin-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 

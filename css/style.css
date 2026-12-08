@@ -2128,3 +2128,88 @@ body:not(.light-mode) .hero.hero-banner p {
 body {
   padding-bottom: 56px;
 }
+
+
+/* ============================================================
+   CORTINA: banners de anúncio compactos (~50% menores)
+   ============================================================ */
+.ad-curtain-card {
+  display: block;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  text-decoration: none;
+  color: inherit;
+}
+
+.ad-curtain-card:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+.ad-curtain-card-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 6px 0 8px;
+}
+
+.ad-curtain-thumb {
+  width: 56px !important;
+  height: 56px !important;
+  max-width: 56px !important;
+  max-height: 56px !important;
+  object-fit: cover;
+  border-radius: 8px;
+  flex-shrink: 0;
+  border: 1px solid rgba(245, 158, 11, 0.25);
+}
+
+.ad-curtain-card-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.ad-curtain .ad-sidebar-title {
+  font-size: 13px !important;
+  font-weight: 700;
+  margin-bottom: 2px !important;
+  line-height: 1.25;
+}
+
+.ad-curtain .ad-sidebar-desc {
+  font-size: 11px !important;
+  margin-bottom: 4px !important;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ad-curtain .ad-sidebar-loc {
+  font-size: 10px !important;
+  margin-bottom: 0 !important;
+}
+
+.ad-curtain .ad-sidebar-badge {
+  font-size: 10px !important;
+  padding: 2px 6px !important;
+  margin-bottom: 4px !important;
+}
+
+.ad-curtain .ad-sidebar-cta {
+  padding: 5px 8px !important;
+  font-size: 11px !important;
+}
+
+/* Cortina um pouco mais baixa — cabe mais anúncios compactos */
+.ad-curtain {
+  max-height: 28vh !important;
+}
+
+.ad-curtain-inner {
+  max-height: 24vh !important;
+  padding: 10px 14px 12px !important;
+}
