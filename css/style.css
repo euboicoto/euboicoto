@@ -1974,7 +1974,7 @@ body:not(.light-mode) .hero.hero-banner p {
 
 .hero-search-overlay {
   position: absolute;
-  top: 16px;
+  top: 17%;
   bottom: auto;
   left: 50%;
   transform: translateX(-50%);

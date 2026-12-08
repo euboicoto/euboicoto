@@ -78,6 +78,8 @@ function updateFilterBarForCountry(country) {
   const cityTextEl = document.getElementById('filter-city-text');
   const neighborEl = document.getElementById('filter-neighborhood');
 
+  if (!stateEl || !cityEl || !cityTextEl || !neighborEl) return;
+
   stateEl.value = '';
   cityEl.innerHTML = '<option value="">Cidade</option>';
   cityEl.disabled = true;
@@ -163,6 +165,10 @@ function setupFilters() {
   const cityTextEl = document.getElementById('filter-city-text');
   const neighborEl = document.getElementById('filter-neighborhood');
   const clearBtn = document.getElementById('btn-clear-filters');
+
+  if (!stateEl || !cityEl || !cityTextEl || !neighborEl || !clearBtn) {
+    return;
+  }
 
   stateEl.innerHTML = '<option value="">Todos os Estados</option>' +
     STATES.map(s => `<option value="${s.code}">${s.code} — ${s.name}</option>`).join('');
@@ -260,8 +266,8 @@ function renderResults() {
   let filtered = allApproved.filter(b => {
     const bCountry = b.country || 'BR';
     if (searchState.country && bCountry !== searchState.country) return false;
-    if (searchState.type === 'fisico' && b.category === 'comercio-virtual') return false;
-    if (searchState.type === 'virtual' && b.category !== 'comercio-virtual') return false;
+    if (searchState.type === 'fisico' && (b.category === 'estabelecimento-virtual' || b.category === 'comercio-virtual')) return false;
+    if (searchState.type === 'virtual' && b.category !== 'estabelecimento-virtual' && b.category !== 'comercio-virtual') return false;
     if (searchState.name && !fuzzyMatch(b.name, searchState.name)) return false;
     if (searchState.state && normalizeStr(b.state) !== normalizeStr(searchState.state)) return false;
     if (searchState.city && !fuzzyMatch(b.city, searchState.city)) return false;
@@ -598,64 +604,127 @@ function setupModals() {
 
   // Populate categories (compartilhadas entre denunciados e anunciantes)
   const catOpts = '<option value="">Selecione a Categoria</option>' +
-    CATEGORIES.map(c => `<option value="${c.id}">${c.icon} ${c.label}</option>`).join('');
-  document.getElementById('d-category').innerHTML = catOpts;
-  document.getElementById('a-category').innerHTML = catOpts;
+    CATEGORIES.map(c => '<option value="' + c.id + '">' + c.icon + ' ' + c.label + '</option>').join('');
+  const dCat = document.getElementById('d-category');
+  const aCat = document.getElementById('a-category');
+  if (dCat) dCat.innerHTML = catOpts;
+  if (aCat) aCat.innerHTML = catOpts;
 
-  // Populate BR states in modals
-  const stateOpts = '<option value="">Selecione o Estado</option>' +
-    STATES.map(s => `<option value="${s.code}">${s.code} — ${s.name}</option>`).join('');
-  document.getElementById('d-state').innerHTML = stateOpts;
-  document.getElementById('a-state').innerHTML = stateOpts;
+  populateStatesForCountry('BR', 'd-state', 'd-city');
+  populateStatesForCountry('BR', 'a-state', 'a-city');
 
-  // Country toggle in Denúncia
-  document.getElementById('d-country').addEventListener('change', e => {
-    const isBR = e.target.value === 'BR';
-    document.getElementById('d-br-location').style.display = isBR ? '' : 'none';
-    document.getElementById('d-intl-location').style.display = isBR ? 'none' : '';
-    runDuplicateCheck();
+  const dCountry = document.getElementById('d-country');
+  if (dCountry) {
+    dCountry.addEventListener('change', function (e) {
+      var country = e.target.value;
+      var brLoc = document.getElementById('d-br-location');
+      var intlLoc = document.getElementById('d-intl-location');
+      if (brLoc) brLoc.style.display = '';
+      if (intlLoc) intlLoc.style.display = 'none';
+      populateStatesForCountry(country, 'd-state', 'd-city');
+      runDuplicateCheck();
+    });
+  }
+
+  const aCountry = document.getElementById('a-country');
+  if (aCountry) {
+    aCountry.addEventListener('change', function (e) {
+      var country = e.target.value;
+      var brLoc = document.getElementById('a-br-location');
+      var intlLoc = document.getElementById('a-intl-location');
+      if (brLoc) brLoc.style.display = '';
+      if (intlLoc) intlLoc.style.display = 'none';
+      populateStatesForCountry(country, 'a-state', 'a-city');
+    });
+  }
+
+  setupCascade('d-state', 'd-city', 'd-country');
+  setupCascade('a-state', 'a-city', 'a-country');
+
+  ['d-name', 'd-state', 'd-city', 'd-state-text', 'd-city-text'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('input', runDuplicateCheck);
+    el.addEventListener('change', runDuplicateCheck);
   });
 
-  // Country toggle in Anúncio
-  document.getElementById('a-country').addEventListener('change', e => {
-    const isBR = e.target.value === 'BR';
-    document.getElementById('a-br-location').style.display = isBR ? '' : 'none';
-    document.getElementById('a-intl-location').style.display = isBR ? 'none' : '';
-  });
-
-  setupCascade('d-state', 'd-city');
-  setupCascade('a-state', 'a-city');
-
-  // Duplicate check listeners
-  ['d-name', 'd-state', 'd-city', 'd-state-text', 'd-city-text'].forEach(id => {
-    document.getElementById(id).addEventListener('input', runDuplicateCheck);
-    document.getElementById(id).addEventListener('change', runDuplicateCheck);
-  });
-
-  document.getElementById('btn-submit-denuncia').addEventListener('click', submitDenuncia);
-  document.getElementById('btn-submit-anuncio').addEventListener('click', submitAnuncio);
+  var btnDen = document.getElementById('btn-submit-denuncia');
+  var btnAnu = document.getElementById('btn-submit-anuncio');
+  if (btnDen) btnDen.addEventListener('click', submitDenuncia);
+  if (btnAnu) btnAnu.addEventListener('click', submitAnuncio);
 }
 
-function setupCascade(stateId, cityId) {
-  const sEl = document.getElementById(stateId);
-  const cEl = document.getElementById(cityId);
-  sEl.addEventListener('change', () => {
-    if (sEl.value && CITIES[sEl.value]) {
+function populateStatesForCountry(country, stateId, cityId) {
+  var sEl = document.getElementById(stateId);
+  var cEl = document.getElementById(cityId);
+  if (!sEl || !cEl) return;
+  var states = [];
+  if (typeof STATES_BY_COUNTRY !== 'undefined' && STATES_BY_COUNTRY[country]) {
+    states = STATES_BY_COUNTRY[country];
+  } else if (country === 'BR' && typeof STATES !== 'undefined') {
+    states = STATES;
+  }
+  sEl.innerHTML = '<option value="">Selecione o Estado</option>' +
+    states.map(function (s) {
+      return '<option value="' + s.code + '">' + s.code + ' — ' + s.name + '</option>';
+    }).join('');
+  cEl.disabled = true;
+  cEl.innerHTML = '<option value="">Selecione a Cidade</option>';
+}
+
+function getCitiesForCountryState(country, stateCode) {
+  if (typeof CITIES_BY_COUNTRY !== 'undefined' && CITIES_BY_COUNTRY[country] && CITIES_BY_COUNTRY[country][stateCode]) {
+    return CITIES_BY_COUNTRY[country][stateCode];
+  }
+  if (country === 'BR' && typeof CITIES !== 'undefined' && CITIES[stateCode]) {
+    return CITIES[stateCode];
+  }
+  return null;
+}
+
+function setupCascade(stateId, cityId, countryId) {
+  var sEl = document.getElementById(stateId);
+  var cEl = document.getElementById(cityId);
+  if (!sEl || !cEl) return;
+  sEl.addEventListener('change', function () {
+    var countryEl = countryId ? document.getElementById(countryId) : null;
+    var country = (countryEl && countryEl.value) ? countryEl.value : 'BR';
+    var cities = getCitiesForCountryState(country, sEl.value);
+    if (sEl.value && cities && cities.length) {
       cEl.disabled = false;
       cEl.innerHTML = '<option value="">Selecione a Cidade</option>' +
-        CITIES[sEl.value].map(c => `<option value="${c}">${c}</option>`).join('');
+        cities.map(function (c) {
+          return '<option value="' + c + '">' + c + '</option>';
+        }).join('');
     } else {
       cEl.disabled = true;
       cEl.innerHTML = '<option value="">Selecione a Cidade</option>';
+      if (sEl.value) {
+        cEl.disabled = false;
+        var stateName = sEl.value;
+        if (sEl.selectedIndex >= 0 && sEl.options[sEl.selectedIndex]) {
+          var t = sEl.options[sEl.selectedIndex].text || '';
+          var parts = t.split(' — ');
+          if (parts.length > 1) stateName = parts[1];
+        }
+        cEl.innerHTML = '<option value="">Selecione a Cidade</option><option value="' + stateName + '">' + stateName + '</option>';
+      }
     }
   });
 }
 
 function runDuplicateCheck() {
-  const country = document.getElementById('d-country').value;
-  const name = document.getElementById('d-name').value.trim();
-  const state = country === 'BR' ? document.getElementById('d-state').value : document.getElementById('d-state-text').value.trim();
-  const city = country === 'BR' ? document.getElementById('d-city').value : document.getElementById('d-city-text').value.trim();
+  var countryEl = document.getElementById('d-country');
+  var nameEl = document.getElementById('d-name');
+  if (!countryEl || !nameEl) return;
+  var country = countryEl.value;
+  var name = nameEl.value.trim();
+  var stateTextEl = document.getElementById('d-state-text');
+  var cityTextEl = document.getElementById('d-city-text');
+  var stateSel = document.getElementById('d-state');
+  var citySel = document.getElementById('d-city');
+  var state = (stateSel && stateSel.value) || (stateTextEl && stateTextEl.value.trim()) || '';
+  var city = (citySel && citySel.value) || (cityTextEl && cityTextEl.value.trim()) || '';
 
   const warnEl = document.getElementById('duplicate-warning');
   const dups = checkDuplicateBoycott({ name, country, state, city });
@@ -683,9 +752,11 @@ function submitDenuncia() {
   const country = document.getElementById('d-country').value;
   const name = document.getElementById('d-name').value.trim();
   const category = document.getElementById('d-category').value;
-  const state = country === 'BR' ? document.getElementById('d-state').value : document.getElementById('d-state-text').value.trim();
-  const city = country === 'BR' ? document.getElementById('d-city').value : document.getElementById('d-city-text').value.trim();
-  const neighborhood = document.getElementById('d-neighborhood').value.trim();
+  var dStateText = document.getElementById('d-state-text');
+  var dCityText = document.getElementById('d-city-text');
+  var state = document.getElementById('d-state').value || (dStateText && dStateText.value.trim()) || '';
+  var city = document.getElementById('d-city').value || (dCityText && dCityText.value.trim()) || '';
+  var neighborhood = document.getElementById('d-neighborhood').value.trim();
   const streetType = document.getElementById('d-street-type').value;
   const street = document.getElementById('d-street').value.trim();
   const number = document.getElementById('d-number').value.trim();
@@ -787,9 +858,11 @@ async function submitAnuncio() {
   const businessName = document.getElementById('a-business').value.trim();
   const type = document.getElementById('a-type').value;
   const category = document.getElementById('a-category').value;
-  const state = country === 'BR' ? document.getElementById('a-state').value : document.getElementById('a-state-text').value.trim();
-  const city = country === 'BR' ? document.getElementById('a-city').value : document.getElementById('a-city-text').value.trim();
-  const neighborhood = document.getElementById('a-neighborhood').value.trim();
+  var aStateText = document.getElementById('a-state-text');
+  var aCityText = document.getElementById('a-city-text');
+  var state = document.getElementById('a-state').value || (aStateText && aStateText.value.trim()) || '';
+  var city = document.getElementById('a-city').value || (aCityText && aCityText.value.trim()) || '';
+  var neighborhood = document.getElementById('a-neighborhood').value.trim();
   const address = document.getElementById('a-address').value.trim();
   const phone = document.getElementById('a-phone').value.trim();
   const website = document.getElementById('a-website').value.trim();

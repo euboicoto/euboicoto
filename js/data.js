@@ -61,13 +61,108 @@ const CITIES = {
 
 // --- Categorias ---
 const CATEGORIES = [
-  { id: 'comercio-fisico',      label: 'Comércio Físico',        icon: '🏪' },
-  { id: 'comercio-virtual',     label: 'Comércio Virtual',       icon: '🌐' },
-  { id: 'influenciador-artista',label: 'Influenciador / Artista',icon: '🎭' },
-  { id: 'alimentacao',          label: 'Alimentação & Delivery', icon: '🍽️' },
-  { id: 'prestador',            label: 'Prestador de Serviço',   icon: '🔧' },
-  { id: 'empresa',              label: 'Empresa / Corporação',   icon: '🏢' }
+  { id: 'estabelecimento-real',     label: 'Estabelecimento Real',     icon: '🏪' },
+  { id: 'estabelecimento-virtual',  label: 'Estabelecimento Virtual',  icon: '🌐' },
+  { id: 'influencer',               label: 'Influencer',               icon: '🎭' }
 ];
+
+const STATES_BY_COUNTRY = {
+  BR: STATES,
+  US: [
+    { code: 'AL', name: 'Alabama' }, { code: 'AK', name: 'Alaska' }, { code: 'AZ', name: 'Arizona' },
+    { code: 'AR', name: 'Arkansas' }, { code: 'CA', name: 'California' }, { code: 'CO', name: 'Colorado' },
+    { code: 'CT', name: 'Connecticut' }, { code: 'DE', name: 'Delaware' }, { code: 'FL', name: 'Florida' },
+    { code: 'GA', name: 'Georgia' }, { code: 'HI', name: 'Hawaii' }, { code: 'ID', name: 'Idaho' },
+    { code: 'IL', name: 'Illinois' }, { code: 'IN', name: 'Indiana' }, { code: 'IA', name: 'Iowa' },
+    { code: 'KS', name: 'Kansas' }, { code: 'KY', name: 'Kentucky' }, { code: 'LA', name: 'Louisiana' },
+    { code: 'ME', name: 'Maine' }, { code: 'MD', name: 'Maryland' }, { code: 'MA', name: 'Massachusetts' },
+    { code: 'MI', name: 'Michigan' }, { code: 'MN', name: 'Minnesota' }, { code: 'MS', name: 'Mississippi' },
+    { code: 'MO', name: 'Missouri' }, { code: 'MT', name: 'Montana' }, { code: 'NE', name: 'Nebraska' },
+    { code: 'NV', name: 'Nevada' }, { code: 'NH', name: 'New Hampshire' }, { code: 'NJ', name: 'New Jersey' },
+    { code: 'NM', name: 'New Mexico' }, { code: 'NY', name: 'New York' }, { code: 'NC', name: 'North Carolina' },
+    { code: 'ND', name: 'North Dakota' }, { code: 'OH', name: 'Ohio' }, { code: 'OK', name: 'Oklahoma' },
+    { code: 'OR', name: 'Oregon' }, { code: 'PA', name: 'Pennsylvania' }, { code: 'RI', name: 'Rhode Island' },
+    { code: 'SC', name: 'South Carolina' }, { code: 'SD', name: 'South Dakota' }, { code: 'TN', name: 'Tennessee' },
+    { code: 'TX', name: 'Texas' }, { code: 'UT', name: 'Utah' }, { code: 'VT', name: 'Vermont' },
+    { code: 'VA', name: 'Virginia' }, { code: 'WA', name: 'Washington' }, { code: 'WV', name: 'West Virginia' },
+    { code: 'WI', name: 'Wisconsin' }, { code: 'WY', name: 'Wyoming' }, { code: 'DC', name: 'District of Columbia' }
+  ],
+  PT: [
+    { code: 'AVE', name: 'Aveiro' }, { code: 'BEJ', name: 'Beja' }, { code: 'BRA', name: 'Braga' },
+    { code: 'BGC', name: 'Bragança' }, { code: 'CBR', name: 'Castelo Branco' }, { code: 'COI', name: 'Coimbra' },
+    { code: 'EVO', name: 'Évora' }, { code: 'FAR', name: 'Faro' }, { code: 'GUA', name: 'Guarda' },
+    { code: 'LEI', name: 'Leiria' }, { code: 'LIS', name: 'Lisboa' }, { code: 'POR', name: 'Portalegre' },
+    { code: 'PRT', name: 'Porto' }, { code: 'SAN', name: 'Santarém' }, { code: 'SET', name: 'Setúbal' },
+    { code: 'VCT', name: 'Viana do Castelo' }, { code: 'VRL', name: 'Vila Real' }, { code: 'VIS', name: 'Viseu' },
+    { code: 'MAD', name: 'Madeira' }, { code: 'AJO', name: 'Açores' }
+  ],
+  JP: [
+    { code: 'HOK', name: 'Hokkaido' }, { code: 'AOM', name: 'Aomori' }, { code: 'IWT', name: 'Iwate' },
+    { code: 'MYG', name: 'Miyagi' }, { code: 'AKT', name: 'Akita' }, { code: 'YGT', name: 'Yamagata' },
+    { code: 'FKS', name: 'Fukushima' }, { code: 'IBR', name: 'Ibaraki' }, { code: 'TCG', name: 'Tochigi' },
+    { code: 'GNM', name: 'Gunma' }, { code: 'STM', name: 'Saitama' }, { code: 'CHB', name: 'Chiba' },
+    { code: 'TKY', name: 'Tokyo' }, { code: 'KNG', name: 'Kanagawa' }, { code: 'NGT', name: 'Niigata' },
+    { code: 'TYM', name: 'Toyama' }, { code: 'ISK', name: 'Ishikawa' }, { code: 'FKI', name: 'Fukui' },
+    { code: 'YMN', name: 'Yamanashi' }, { code: 'NGN', name: 'Nagano' }, { code: 'GIF', name: 'Gifu' },
+    { code: 'SZO', name: 'Shizuoka' }, { code: 'AIC', name: 'Aichi' }, { code: 'MIE', name: 'Mie' },
+    { code: 'SIG', name: 'Shiga' }, { code: 'KYT', name: 'Kyoto' }, { code: 'OSK', name: 'Osaka' },
+    { code: 'HYG', name: 'Hyogo' }, { code: 'NAR', name: 'Nara' }, { code: 'WKY', name: 'Wakayama' },
+    { code: 'TTR', name: 'Tottori' }, { code: 'SMN', name: 'Shimane' }, { code: 'OKY', name: 'Okayama' },
+    { code: 'HRS', name: 'Hiroshima' }, { code: 'YMG', name: 'Yamaguchi' }, { code: 'TKS', name: 'Tokushima' },
+    { code: 'KGW', name: 'Kagawa' }, { code: 'EHM', name: 'Ehime' }, { code: 'KCH', name: 'Kochi' },
+    { code: 'FKO', name: 'Fukuoka' }, { code: 'SAG', name: 'Saga' }, { code: 'NGS', name: 'Nagasaki' },
+    { code: 'KUM', name: 'Kumamoto' }, { code: 'OIT', name: 'Oita' }, { code: 'MYZ', name: 'Miyazaki' },
+    { code: 'KGS', name: 'Kagoshima' }, { code: 'OKN', name: 'Okinawa' }
+  ]
+};
+
+const CITIES_BY_COUNTRY = {
+  BR: CITIES,
+  US: {
+    CA: ['Los Angeles', 'San Francisco', 'San Diego', 'San Jose', 'Sacramento', 'Oakland', 'Fresno'],
+    NY: ['New York City', 'Buffalo', 'Rochester', 'Albany', 'Syracuse'],
+    TX: ['Houston', 'Dallas', 'Austin', 'San Antonio', 'Fort Worth', 'El Paso'],
+    FL: ['Miami', 'Orlando', 'Tampa', 'Jacksonville', 'Fort Lauderdale'],
+    IL: ['Chicago', 'Aurora', 'Naperville', 'Rockford'],
+    PA: ['Philadelphia', 'Pittsburgh', 'Allentown', 'Erie'],
+    OH: ['Columbus', 'Cleveland', 'Cincinnati', 'Toledo'],
+    GA: ['Atlanta', 'Augusta', 'Savannah', 'Columbus'],
+    NC: ['Charlotte', 'Raleigh', 'Greensboro', 'Durham'],
+    MI: ['Detroit', 'Grand Rapids', 'Warren', 'Ann Arbor'],
+    WA: ['Seattle', 'Spokane', 'Tacoma', 'Bellevue'],
+    MA: ['Boston', 'Worcester', 'Springfield', 'Cambridge'],
+    AZ: ['Phoenix', 'Tucson', 'Mesa', 'Scottsdale'],
+    CO: ['Denver', 'Colorado Springs', 'Aurora', 'Boulder'],
+    NV: ['Las Vegas', 'Henderson', 'Reno', 'North Las Vegas'],
+    DC: ['Washington']
+  },
+  PT: {
+    LIS: ['Lisboa', 'Sintra', 'Cascais', 'Amadora', 'Loures', 'Oeiras', 'Almada'],
+    PRT: ['Porto', 'Vila Nova de Gaia', 'Matosinhos', 'Gondomar', 'Maia'],
+    BRA: ['Braga', 'Guimarães', 'Barcelos', 'Famalicão'],
+    SET: ['Setúbal', 'Sesimbra', 'Palmela', 'Seixal'],
+    COI: ['Coimbra', 'Figueira da Foz', 'Cantanhede'],
+    FAR: ['Faro', 'Albufeira', 'Loulé', 'Portimão', 'Lagos'],
+    AVE: ['Aveiro', 'Ílhavo', 'Ovar'],
+    LEI: ['Leiria', 'Marinha Grande', 'Caldas da Rainha'],
+    MAD: ['Funchal', 'Câmara de Lobos', 'Machico'],
+    AJO: ['Ponta Delgada', 'Angra do Heroísmo', 'Horta']
+  },
+  JP: {
+    TKY: ['Tokyo', 'Shinjuku', 'Shibuya', 'Chiyoda', 'Minato'],
+    OSK: ['Osaka', 'Sakai', 'Higashiosaka'],
+    KNG: ['Yokohama', 'Kawasaki', 'Sagamihara'],
+    AIC: ['Nagoya', 'Toyota', 'Okazaki'],
+    HOK: ['Sapporo', 'Asahikawa', 'Hakodate'],
+    FKO: ['Fukuoka', 'Kitakyushu', 'Kurume'],
+    HYG: ['Kobe', 'Himeji', 'Nishinomiya'],
+    KYT: ['Kyoto', 'Uji', 'Kameoka'],
+    SZO: ['Shizuoka', 'Hamamatsu', 'Numazu'],
+    CHB: ['Chiba', 'Funabashi', 'Ichikawa'],
+    STM: ['Saitama', 'Kawaguchi', 'Kawagoe'],
+    OKN: ['Naha', 'Okinawa', 'Urasoe']
+  }
+};
 
 // --- Filtro de Palavrões (PT-BR) ---
 const BAD_WORDS = [
