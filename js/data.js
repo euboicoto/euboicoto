@@ -568,7 +568,7 @@ function rejectAdvertiser(id) {
 }
 
 // ===== SUPABASE SYNC =====
-const SUPABASE_URL = 'https://ltifctzwhbylhkfjjtc.supabase.co';
+const SUPABASE_URL = 'https://ltifctzwvhbylhkfijtc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_aU_Eiwimq5KNvU_rjKSK9Q_NNqA4leT';
 
 async function sbRequest(path, options = {}) {
