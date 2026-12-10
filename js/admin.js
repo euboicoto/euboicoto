@@ -297,10 +297,11 @@ function toggleFeatured(id) {
   const data = getAllAdvertisers();
   const a = data.find(a => a.id === id);
   if (!a) return;
-  // Remove featured from all others first
+  const wasFeatured = a.featured;
   data.forEach(x => x.featured = false);
-  a.featured = !a.featured;
+  a.featured = !wasFeatured;
   localStorage.setItem(KEYS.advertisers, JSON.stringify(data));
+  data.forEach(x => { if (x._rowId) sbSave('advertisers', x); });
   showAdminToast(a.featured ? '⭐ Destaque do mês definido!' : 'Destaque removido.', 'success');
   renderDashboard();
 }
