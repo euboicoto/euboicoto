@@ -524,8 +524,8 @@ function submitComment(id) {
 }
 
 function setupAdSidebar() {
-  const curtain = document.getElementById('ad-curtain');
-  const toggleBtn = document.getElementById('ad-curtain-toggle');
+  const curtain = document.getElementById('vitrine');
+  const toggleBtn = document.getElementById('vitrine-toggle');
   const closeBtn = document.getElementById('btn-close-curtain');
   if (!curtain || !toggleBtn || !closeBtn) return;
 
@@ -542,8 +542,8 @@ function setupAdSidebar() {
 }
 
 function renderAdSidebar(preferredCategory = '') {
-  const curtain = document.getElementById('ad-curtain');
-  const content = document.getElementById('ad-sidebar-content');
+  const curtain = document.getElementById('vitrine');
+  const content = document.getElementById('vitrine-lateral-content');
   if (!curtain || !content) return;
 
   const allActive = getAdvertisers('approved').filter(isAdActive);
@@ -587,17 +587,17 @@ function renderAdSidebar(preferredCategory = '') {
     const url = ad.website || '#';
     const locText = [ad.city, ad.state].filter(Boolean).join('/') || (COUNTRIES.find(c => c.code === (ad.country || 'BR'))?.name || 'Brasil');
     return `
-      <a class="ad-sidebar-card ad-curtain-card" href="${escapeHtml(url)}" ${ad.website ? 'target="_blank" rel="noopener"' : 'onclick="openModal(\'modal-anuncio\');return false"'}>
-        <span class="ad-sidebar-badge">${ad.featured ? '⭐ Destaque' : '📢 Sugestão'}</span>
-        <div class="ad-curtain-card-body">
-          ${ad.image ? `<img class="ad-curtain-thumb" src="${escapeHtml(ad.image)}" alt="${escapeHtml(ad.businessName)}">` : ''}
-          <div class="ad-curtain-card-text">
-            <div class="ad-sidebar-title">${escapeHtml(ad.businessName)}</div>
-            <div class="ad-sidebar-desc">${escapeHtml((ad.description || '').slice(0, 90))}${(ad.description || '').length > 90 ? '…' : ''}</div>
+      <a class="vitrine-lateral-card vitrine-card" href="${escapeHtml(url)}" ${ad.website ? 'target="_blank" rel="noopener"' : 'onclick="openModal(\'modal-anuncio\');return false"'}>
+        <span class="vitrine-lateral-badge">${ad.featured ? '⭐ Destaque' : '📢 Sugestão'}</span>
+        <div class="vitrine-card-body">
+          ${ad.image ? `<img class="vitrine-thumb" src="${escapeHtml(ad.image)}" alt="${escapeHtml(ad.businessName)}">` : ''}
+          <div class="vitrine-card-text">
+            <div class="vitrine-lateral-title">${escapeHtml(ad.businessName)}</div>
+            <div class="vitrine-lateral-desc">${escapeHtml((ad.description || '').slice(0, 90))}${(ad.description || '').length > 90 ? '…' : ''}</div>
   
           </div>
         </div>
-        <span class="ad-sidebar-cta">${ad.website ? '💬 Contato / Site →' : '📢 Saiba Mais'}</span>
+        <span class="vitrine-lateral-cta">${ad.website ? '💬 Contato / Site →' : '📢 Saiba Mais'}</span>
       </a>`;
   }).join('');
 }
