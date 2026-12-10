@@ -1056,9 +1056,9 @@ function adminReject(id) {
 }
 // ===== BUSCA LIMPA: ESCONDE TITULO E NUMEROS =====
 function ajustarTelaBusca() {
-  const btnVoltar = [...document.querySelectorAll('button, a')]
-    .find(el => el.textContent.includes('Voltar para Home') && el.offsetParent !== null);
-  const esconder = btnVoltar ? 'none' : '';
+    const telaBusca = [...document.querySelectorAll('button, a, h1, h2, h3')]
+    .some(el => el.textContent.includes('Voltar para Home') || el.textContent.trim() === 'Resultados da Busca');
+  const esconder = telaBusca ? 'none' : '';
 
   document.querySelectorAll('h1, h2').forEach(h => {
     if (h.textContent.includes('Denuncie e')) {
