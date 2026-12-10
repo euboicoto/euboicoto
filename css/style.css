@@ -2213,3 +2213,18 @@ body {
   max-height: 24vh !important;
   padding: 10px 14px 12px !important;
 }
+/* Aba da cortina sempre visível */
+.ad-curtain-toggle {
+  position: fixed !important;
+  bottom: 0 !important;
+  top: auto !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  z-index: 9999 !important;
+  background: var(--gold, #f59e0b) !important;
+  color: #000 !important;
+  font-weight: 800;
+}
+.ad-curtain.open .ad-curtain-toggle {
+  bottom: 28vh !important;
+}
