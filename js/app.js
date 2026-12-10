@@ -1055,3 +1055,16 @@ function adminReject(id) {
   if (typeof renderAdSidebar === 'function') renderAdSidebar();
 }
 
+// ===== BOTÃO ADMIN VISÍVEL =====
+document.addEventListener('DOMContentLoaded', function () {
+  var btn = document.createElement('button');
+  btn.id = 'admin-fab';
+  btn.type = 'button';
+  btn.textContent = '🔐 Admin';
+  btn.title = 'Área do administrador';
+  btn.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:9999;background:#b91c1c;color:#fff;border:none;border-radius:999px;padding:10px 16px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)';
+  btn.addEventListener('click', function () {
+    if (typeof openAdminPanel === 'function') openAdminPanel();
+  });
+  document.body.appendChild(btn);
+});
