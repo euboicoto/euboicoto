@@ -538,7 +538,7 @@ function setupAdSidebar() {
   });
 
   renderAdSidebar();
-  curtain.classList.add('open');
+    curtain.classList.remove('open');
 }
 
 function renderAdSidebar(preferredCategory = '') {
