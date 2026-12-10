@@ -1054,12 +1054,14 @@ function adminReject(id) {
   renderAdminAds();
   if (typeof renderAdSidebar === 'function') renderAdSidebar();
 }
-// ===== BUSCA LIMPA: ESCONDE TITULO E NUMEROS =====
+// ===== BUSCA LIMPA =====
 function ajustarTelaBusca() {
-    const telaBusca = [...document.querySelectorAll('button, a, h1, h2, h3')]
-    .some(el => el.textContent.includes('Voltar para Home') || el.textContent.trim() === 'Resultados da Busca');
+  const visivel = el => el.getClientRects().length > 0;
+  const telaBusca = [...document.querySelectorAll('button, a, h1, h2, h3')]
+    .some(el => visivel(el) && (el.textContent.includes('Voltar para Home') || el.textContent.trim() === 'Resultados da Busca'));
   const esconder = telaBusca ? 'none' : '';
 
+  // Titulo "Denuncie e Boicote" e texto embaixo
   document.querySelectorAll('h1, h2').forEach(h => {
     if (h.textContent.includes('Denuncie e')) {
       const bloco = h.closest('section') || h.parentElement;
@@ -1067,9 +1069,26 @@ function ajustarTelaBusca() {
     }
   });
 
+  // Numeros de boicotados e estados
   document.querySelectorAll('*').forEach(el => {
     if (el.children.length === 0 && el.textContent.trim() === 'BOICOTADOS') {
-      const bloco = el.closest('section') || el.parentElement.parentElement;
+      const bloco = el.parentElement.parentElement;
+      if (bloco) bloco.style.display = esconder;
+    }
+  });
+
+  // Banner
+  document.querySelectorAll('img').forEach(img => {
+    if ((img.alt || '').toLowerCase().includes('boicote') || (img.src || '').toLowerCase().includes('banner')) {
+      const bloco = img.closest('section') || img.parentElement;
+      if (bloco) bloco.style.display = esconder;
+    }
+  });
+
+  // Buscador
+  document.querySelectorAll('input').forEach(inp => {
+    if ((inp.placeholder || '').toLowerCase().includes('buscar')) {
+      const bloco = inp.closest('form') || inp.parentElement.parentElement;
       if (bloco) bloco.style.display = esconder;
     }
   });
