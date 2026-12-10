@@ -267,6 +267,9 @@ function renderResults() {
   const allApproved = getBoycotts('approved');
   const hasFilter = searchState.name || searchState.type || searchState.state || searchState.city || searchState.neighborhood || searchState.country !== 'BR';
 
+  const statsBar = document.querySelector('.stats-bar');
+if (statsBar) statsBar.style.display = hasFilter ? 'none' : '';
+  
   let filtered = allApproved.filter(b => {
     const bCountry = b.country || 'BR';
     if (searchState.country && bCountry !== searchState.country) return false;
@@ -290,14 +293,15 @@ function renderResults() {
     titleEl.textContent = 'Resultados da Busca';
   }
 
-  document.getElementById('results-count').textContent = `${filtered.length} encontrado${filtered.length !== 1 ? 's' : ''}`;
+ document.getElementById('results-count').textContent = `${filtered.length} encontrado${filtered.length !== 1 ? 's' : ''}`;
+titleEl.parentElement.style.display = (hasFilter && !filtered.length) ? 'none' : '';
 
   const container = document.getElementById('boycott-results');
   if (!filtered.length) {
     container.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
       <div class="empty-icon">🔍</div>
       <h3>Nenhum estabelecimento boicotado encontrado</h3>
-      <p>Tente buscar com outros termos ou <a href="#" onclick="openModal('modal-denuncia');return false" style="color:var(--red);font-weight:600">denuncie um novo estabelecimento</a>.</p>
+      
     </div>`;
   } else {
     container.innerHTML = filtered.map(b => renderBoycottSquare(b)).join('');
