@@ -109,11 +109,11 @@ function setupSearch() {
   input.addEventListener('input', () => {
     searchState.name = input.value.trim();
     renderAutocomplete(searchState.name);
-    renderResults();
+  
   });
 
   input.addEventListener('keydown', e => {
-    if (e.key === 'Enter') { dropdown.classList.remove('show'); renderResults(); }
+ if (e.key === 'Enter') { searchState.name = input.value.trim(); dropdown.classList.remove('show'); renderResults(); }
     if (e.key === 'Escape') { dropdown.classList.remove('show'); }
   });
 
