@@ -781,8 +781,8 @@ function submitDenuncia() {
   const complement = document.getElementById('d-complement').value.trim();
   const description = document.getElementById('d-description').value.trim();
 
-  if (!name || !category || !state || !city || !neighborhood || !street || !number || !description) {
-    showToast('Preencha todos os campos obrigatórios (*).', 'error');
+  if (!name) {
+    showToast('Preencha pelo menos o nome do estabelecimento.', 'error');
     return;
   }
 
