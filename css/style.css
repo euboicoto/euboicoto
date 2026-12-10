@@ -2235,3 +2235,9 @@ body {
   padding-top: 48px !important;
   justify-content: flex-start !important;
 }
+@media (max-width: 640px) {
+  .header-inner { gap: 6px; padding: 0 8px; }
+  .logo-img-sm { width: 30px; height: 30px; }
+  .logo-text { font-size: 14px; }
+  .btn-nav { padding: 8px 10px; font-size: 12px; white-space: nowrap; }
+}
