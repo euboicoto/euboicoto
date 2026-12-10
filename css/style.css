@@ -2213,11 +2213,17 @@ body {
   max-height: 24vh !important;
   padding: 10px 14px 12px !important;
 }
-/* Aba da cortina sempre visível */
+/* Cortina fechada deixa só a aba aparecendo */
+.ad-curtain {
+  transform: translateY(calc(100% - 36px)) !important;
+}
+.ad-curtain.open {
+  transform: translateY(0) !important;
+}
 .ad-curtain-toggle {
-  position: fixed !important;
-  bottom: 0 !important;
-  top: auto !important;
+  position: absolute !important;
+  top: 0 !important;
+  bottom: auto !important;
   left: 50% !important;
   transform: translateX(-50%) !important;
   z-index: 9999 !important;
@@ -2225,6 +2231,6 @@ body {
   color: #000 !important;
   font-weight: 800;
 }
-.ad-curtain.open .ad-curtain-toggle {
-  bottom: 28vh !important;
+.ad-curtain-inner {
+  padding-top: 48px !important;
 }
