@@ -336,25 +336,32 @@
             </div>
           </div>
 
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label" for="a-neighborhood">Bairro</label>
-              <input class="form-input" id="a-neighborhood" type="text" placeholder="Bairro de atuação" maxlength="80">
+                    <div class="form-group">
+            <label class="form-label" for="a-neighborhood">Bairro</label>
+            <input class="form-input" id="a-neighborhood" type="text" placeholder="Bairro de atuação" maxlength="80">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Como o cliente chega até você? <span class="form-required">*</span></label>
+            <div class="form-hint" style="margin-bottom:8px">⚠️ Escolha <strong>uma</strong> opção: WhatsApp <strong>ou</strong> Site. É esse botão que vai aparecer no seu anúncio.</div>
+            <div style="display:flex;gap:16px;margin-bottom:10px">
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+                <input type="radio" name="a-contact-type" value="whatsapp" checked> 💬 WhatsApp
+              </label>
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+                <input type="radio" name="a-contact-type" value="site"> 🌐 Site
+              </label>
             </div>
-            <div class="form-group">
-              <label class="form-label" for="a-phone">Telefone / WhatsApp</label>
-              <input class="form-input" id="a-phone" type="tel" placeholder="(00) 00000-0000" maxlength="20">
+            <div style="display:flex;gap:8px">
+              <input class="form-input" id="a-ddi" type="tel" value="+55" maxlength="5" style="max-width:80px" title="DDI do país">
+              <input class="form-input" id="a-phone" type="tel" placeholder="DDD + número. Ex: 21 99999-9999" maxlength="20" style="flex:1">
             </div>
+            <input class="form-input" id="a-website" type="url" placeholder="https://seunegocio.com.br" style="margin-top:8px">
           </div>
 
           <div class="form-group">
             <label class="form-label" for="a-address">Endereço Físico</label>
             <input class="form-input" id="a-address" type="text" placeholder="Rua, número, complemento (se físico)" maxlength="150">
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="a-website">Site / Link</label>
-            <input class="form-input" id="a-website" type="url" placeholder="https://seunegocio.com.br">
           </div>
 
           <div class="form-group">
