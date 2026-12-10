@@ -263,7 +263,6 @@ function renderAdminAdCard(a, isPending) {
     </div>
   </div>`;
 }
-
 function approveAd(id) {
   const data = getAllAdvertisers();
   const a = data.find(a => a.id === id);
@@ -275,6 +274,7 @@ function approveAd(id) {
   a.approvedAt = new Date().toISOString();
   a.expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
   localStorage.setItem(KEYS.advertisers, JSON.stringify(data));
+  sbSave('advertisers', a);
   showAdminToast(`✅ Anúncio aprovado por ${days} dias!`, 'success');
   renderDashboard();
 }
@@ -284,6 +284,9 @@ function rejectAd(id) {
   const data = getAllAdvertisers();
   const idx = data.findIndex(a => a.id === id);
   if (idx < 0) return;
+  const removed = data[idx];
+  removed.status = 'rejected';
+  sbSave('advertisers', removed);
   data.splice(idx, 1);
   localStorage.setItem(KEYS.advertisers, JSON.stringify(data));
   showAdminToast('🗑️ Anúncio removido.', 'success');
