@@ -566,3 +566,96 @@ function rejectAdvertiser(id) {
   localStorage.setItem(KEYS.advertisers, JSON.stringify(data));
   return ad;
 }
+
+// ===== SUPABASE SYNC =====
+const SUPABASE_URL = 'https://ltifctzwhbylhkfjjtc.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_aU_Eiwimq5KNvU_rjKSK9Q_NNqA4leT';
+
+async function sbRequest(path, options = {}) {
+  const res = await fetch(SUPABASE_URL + '/rest/v1/' + path, {
+    ...options,
+    headers: {
+      apikey: SUPABASE_KEY,
+      Authorization: 'Bearer ' + SUPABASE_KEY,
+      'Content-Type': 'application/json',
+      Prefer: 'return=representation',
+      ...(options.headers || {})
+    }
+  });
+  if (!res.ok) throw new Error(await res.text());
+  const text = await res.text();
+  return text ? JSON.parse(text) : [];
+}
+
+async function sbLoad() {
+  try {
+    const [boycotts, advertisers] = await Promise.all([
+      sbRequest('boycotts?select=*&order=created_at.desc'),
+      sbRequest('advertisers?select=*&order=created_at.desc')
+    ]);
+    const bData = boycotts.map(r => ({ ...r.data, _rowId: r.id, status: r.status }));
+    const aData = advertisers.map(r => ({ ...r.data, _rowId: r.id, status: r.status }));
+    localStorage.setItem(KEYS.boycotts, JSON.stringify(bData));
+    const sampleIds = SAMPLE_ADVERTISERS.map(a => a.id);
+    const mergedAds = [...aData, ...SAMPLE_ADVERTISERS.filter(a => !aData.some(x => x.id === a.id))];
+    localStorage.setItem(KEYS.advertisers, JSON.stringify(mergedAds));
+    if (typeof renderBoycotts === 'function') renderBoycotts();
+    if (typeof renderAds === 'function') renderAds();
+    if (typeof renderAdvertisers === 'function') renderAdvertisers();
+    if (typeof updateStats === 'function') updateStats();
+    if (typeof renderAdminList === 'function' && document.getElementById('admin-panel-view')?.style.display !== 'none') renderAdminList();
+  } catch (e) {
+    console.error('Erro ao carregar do Supabase', e);
+  }
+}
+
+async function sbSave(table, item) {
+  try {
+    const payload = { data: item, status: item.status || (table === 'boycotts' ? 'approved' : 'pending') };
+    if (item._rowId) {
+      await sbRequest(table + '?id=eq.' + item._rowId, { method: 'PATCH', body: JSON.stringify(payload) });
+    } else {
+      const rows = await sbRequest(table, { method: 'POST', body: JSON.stringify(payload) });
+      if (rows[0]) {
+        item._rowId = rows[0].id;
+        const key = table === 'boycotts' ? KEYS.boycotts : KEYS.advertisers;
+        const local = JSON.parse(localStorage.getItem(key) || '[]');
+        const idx = local.findIndex(x => x.id === item.id);
+        if (idx >= 0) { local[idx]._rowId = item._rowId; localStorage.setItem(key, JSON.stringify(local)); }
+      }
+    }
+  } catch (e) {
+    console.error('Erro ao salvar no Supabase', e);
+    alert('Erro ao enviar. Verifique sua conexão e tente novamente.');
+  }
+}
+
+const _origSaveBoycott = saveBoycott;
+saveBoycott = function(boycott) {
+  boycott.status = boycott.status || 'approved';
+  _origSaveBoycott(boycott);
+  sbSave('boycotts', boycott);
+};
+
+const _origSaveAdvertiser = saveAdvertiser;
+saveAdvertiser = function(advertiser) {
+  advertiser.status = advertiser.status || 'pending';
+  _origSaveAdvertiser(advertiser);
+  sbSave('advertisers', advertiser);
+};
+
+const _origApproveAdvertiser = approveAdvertiser;
+approveAdvertiser = function(id, opts) {
+  const ad = _origApproveAdvertiser(id, opts);
+  if (ad) sbSave('advertisers', ad);
+  return ad;
+};
+
+const _origRejectAdvertiser = rejectAdvertiser;
+rejectAdvertiser = function(id) {
+  const ad = _origRejectAdvertiser(id);
+  if (ad) sbSave('advertisers', ad);
+  return ad;
+};
+
+document.addEventListener('DOMContentLoaded', sbLoad);
