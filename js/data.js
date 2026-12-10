@@ -602,7 +602,8 @@ async function sbLoad() {
     if (typeof renderBoycotts === 'function') renderBoycotts();
     if (typeof renderAds === 'function') renderAds();
     if (typeof renderAdvertisers === 'function') renderAdvertisers();
-    if (typeof updateStats === 'function') updateStats();
+    if (typeof updateStats === 'function') updateStats();     if (typeof renderResults === 'function') renderResults();
+    if (typeof renderStats === 'function') renderStats();
     if (typeof renderAdminList === 'function' && document.getElementById('admin-panel-view')?.style.display !== 'none') renderAdminList();
   } catch (e) {
     console.error('Erro ao carregar do Supabase', e);
