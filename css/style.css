@@ -1289,7 +1289,7 @@ footer {
 }
 
 /* Collapsible Right Ad Sidebar */
-.ad-sidebar {
+.vitrine-lateral {
   position: fixed;
   right: 16px;
   top: 50%;
@@ -1305,7 +1305,7 @@ footer {
   transition: transform 0.3s ease, opacity 0.3s ease;
 }
 
-.ad-sidebar-close {
+.vitrine-lateral-close {
   position: absolute;
   top: 10px;
   right: 10px;
@@ -1322,23 +1322,23 @@ footer {
   justify-content: center;
 }
 
-.ad-sidebar-close:hover {
+.vitrine-lateral-close:hover {
   background: rgba(229, 62, 62, 0.25);
   color: #fff;
 }
 
-.ad-sidebar-card {
+.vitrine-lateral-card {
   display: block;
   text-decoration: none;
   color: inherit;
   cursor: pointer;
 }
 
-.ad-sidebar-card:hover .ad-sidebar-title {
+.vitrine-lateral-card:hover .vitrine-lateral-title {
   color: var(--gold);
 }
 
-.ad-sidebar-badge {
+.vitrine-lateral-badge {
   display: inline-block;
   font-size: 11px;
   font-weight: 700;
@@ -1349,7 +1349,7 @@ footer {
   margin-bottom: 8px;
 }
 
-.ad-sidebar-title {
+.vitrine-lateral-title {
   font-size: 16px;
   font-weight: 800;
   color: var(--text-primary);
@@ -1357,20 +1357,20 @@ footer {
   transition: var(--transition);
 }
 
-.ad-sidebar-desc {
+.vitrine-lateral-desc {
   font-size: 12px;
   color: var(--text-secondary);
   line-height: 1.5;
   margin-bottom: 10px;
 }
 
-.ad-sidebar-loc {
+.vitrine-lateral-loc {
   font-size: 11px;
   color: var(--text-muted);
   margin-bottom: 10px;
 }
 
-.ad-sidebar-cta {
+.vitrine-lateral-cta {
   display: block;
   text-align: center;
   padding: 8px 12px;
@@ -1382,7 +1382,7 @@ footer {
 }
 
 /* Docked Tab on Right Edge when Sidebar is Hidden */
-.ad-sidebar-tab {
+.vitrine-lateral-tab {
   position: fixed;
   right: 0;
   top: 50%;
@@ -1401,12 +1401,12 @@ footer {
   box-shadow: -4px 4px 16px rgba(0, 0, 0, 0.4);
 }
 
-.ad-sidebar-tab:hover {
+.vitrine-lateral-tab:hover {
   background: var(--gold);
 }
 
 @media (max-width: 768px) {
-  .ad-sidebar {
+  .vitrine-lateral {
     width: 240px;
     right: 8px;
     bottom: 16px;
@@ -1453,7 +1453,7 @@ body.light-mode .btn-nearby {
   color: #374151;
 }
 
-body.light-mode .ad-curtain {
+body.light-mode .vitrine {
   background: rgba(255, 255, 255, 0.97);
 }
 
@@ -1548,7 +1548,7 @@ body.light-mode .ad-curtain {
 }
 
 /* Full-height Right Curtain for Suggested Ad */
-.ad-curtain {
+.vitrine {
   position: fixed;
   top: 0;
   right: 0;
@@ -1565,11 +1565,11 @@ body.light-mode .ad-curtain {
   box-shadow: -8px 0 32px rgba(0, 0, 0, 0.45);
 }
 
-.ad-curtain.open {
+.vitrine.open {
   transform: translateX(0);
 }
 
-.ad-curtain-toggle {
+.vitrine-toggle {
   position: absolute;
   left: -42px;
   top: 50%;
@@ -1588,7 +1588,7 @@ body.light-mode .ad-curtain {
   box-shadow: -4px 4px 14px rgba(0, 0, 0, 0.35);
 }
 
-.ad-curtain-inner {
+.vitrine-inner {
   padding: 20px 18px;
   overflow-y: auto;
   height: 100%;
@@ -1597,7 +1597,7 @@ body.light-mode .ad-curtain {
   justify-content: center;
 }
 
-.ad-curtain-header {
+.vitrine-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1607,7 +1607,7 @@ body.light-mode .ad-curtain {
   margin-bottom: 14px;
 }
 
-.ad-curtain-close {
+.vitrine-close {
   width: 28px;
   height: 28px;
   border-radius: 50%;
@@ -1618,13 +1618,13 @@ body.light-mode .ad-curtain {
   font-size: 14px;
 }
 
-.ad-curtain-close:hover {
+.vitrine-close:hover {
   background: rgba(229, 62, 62, 0.2);
   color: var(--red);
 }
 
 @media (max-width: 600px) {
-  .ad-curtain {
+  .vitrine {
     width: 260px;
   }
   .hero-logo {
@@ -2073,7 +2073,7 @@ body:not(.light-mode) .hero.hero-banner p {
   z-index: 200;
 }
 
-.ad-curtain {
+.vitrine {
   position: fixed !important;
   top: auto !important;
   right: 0 !important;
@@ -2091,11 +2091,11 @@ body:not(.light-mode) .hero.hero-banner p {
   transition: transform 0.25s ease;
 }
 
-.ad-curtain.open {
+.vitrine.open {
   transform: translateY(0) !important;
 }
 
-.ad-curtain-toggle {
+.vitrine-toggle {
   position: absolute !important;
   top: -36px !important;
   left: 50% !important;
@@ -2117,7 +2117,7 @@ body:not(.light-mode) .hero.hero-banner p {
   gap: 6px;
 }
 
-.ad-curtain-inner {
+.vitrine-inner {
   max-width: 900px;
   margin: 0 auto;
   max-height: 34vh;
@@ -2133,7 +2133,7 @@ body {
 /* ============================================================
    CORTINA: banners de anúncio compactos (~50% menores)
    ============================================================ */
-.ad-curtain-card {
+.vitrine-card {
   display: block;
   margin-bottom: 10px;
   padding-bottom: 10px;
@@ -2142,20 +2142,20 @@ body {
   color: inherit;
 }
 
-.ad-curtain-card:last-child {
+.vitrine-card:last-child {
   border-bottom: none;
   margin-bottom: 0;
   padding-bottom: 0;
 }
 
-.ad-curtain-card-body {
+.vitrine-card-body {
   display: flex;
   align-items: flex-start;
   gap: 10px;
   margin: 6px 0 8px;
 }
 
-.ad-curtain-thumb {
+.vitrine-thumb {
   width: 56px !important;
   height: 56px !important;
   max-width: 56px !important;
@@ -2166,19 +2166,19 @@ body {
   border: 1px solid rgba(245, 158, 11, 0.25);
 }
 
-.ad-curtain-card-text {
+.vitrine-card-text {
   flex: 1;
   min-width: 0;
 }
 
-.ad-curtain .ad-sidebar-title {
+.vitrine .vitrine-lateral-title {
   font-size: 13px !important;
   font-weight: 700;
   margin-bottom: 2px !important;
   line-height: 1.25;
 }
 
-.ad-curtain .ad-sidebar-desc {
+.vitrine .vitrine-lateral-desc {
   font-size: 11px !important;
   margin-bottom: 4px !important;
   line-height: 1.35;
@@ -2188,39 +2188,39 @@ body {
   overflow: hidden;
 }
 
-.ad-curtain .ad-sidebar-loc {
+.vitrine .vitrine-lateral-loc {
   font-size: 10px !important;
   margin-bottom: 0 !important;
 }
 
-.ad-curtain .ad-sidebar-badge {
+.vitrine .vitrine-lateral-badge {
   font-size: 10px !important;
   padding: 2px 6px !important;
   margin-bottom: 4px !important;
 }
 
-.ad-curtain .ad-sidebar-cta {
+.vitrine .vitrine-lateral-cta {
   padding: 5px 8px !important;
   font-size: 11px !important;
 }
 
 /* Cortina um pouco mais baixa — cabe mais anúncios compactos */
-.ad-curtain {
+.vitrine {
   max-height: 28vh !important;
 }
 
-.ad-curtain-inner {
+.vitrine-inner {
   max-height: 24vh !important;
   padding: 10px 14px 12px !important;
 }
 /* Cortina fechada deixa só a aba aparecendo */
-.ad-curtain {
+.vitrine {
   transform: translateY(calc(100% - 36px)) !important;
 }
-.ad-curtain.open {
+.vitrine.open {
   transform: translateY(0) !important;
 }
-.ad-curtain-toggle {
+.vitrine-toggle {
   position: absolute !important;
   top: 0 !important;
   bottom: auto !important;
@@ -2231,7 +2231,7 @@ body {
   color: #000 !important;
   font-weight: 800;
 }
-.ad-curtain-inner {
+.vitrine-inner {
   padding-top: 48px !important;
   justify-content: flex-start !important;
 }
