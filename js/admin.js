@@ -177,6 +177,7 @@ function approveBoycott(id) {
   if (!b) return;
   b.status = 'approved';
   localStorage.setItem(KEYS.boycotts, JSON.stringify(data));
+  sbSave('boycotts', b);
   showAdminToast('✅ Boicote aprovado e publicado!', 'success');
   renderDashboard();
 }
@@ -186,8 +187,13 @@ function rejectBoycott(id) {
   const data = getAllBoycotts();
   const idx = data.findIndex(b => b.id === id);
   if (idx < 0) return;
+  const rowId = data[idx]._rowId;
   data.splice(idx, 1);
   localStorage.setItem(KEYS.boycotts, JSON.stringify(data));
+  if (rowId) {
+    sbRequest('boycotts?id=eq.' + rowId, { method: 'DELETE' })
+      .catch(e => { alert('Erro ao remover do banco: ' + e.message); sbLoad(); });
+  }
   showAdminToast('🗑️ Boicote removido.', 'success');
   renderDashboard();
 }
