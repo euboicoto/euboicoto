@@ -626,7 +626,7 @@ async function sbSave(table, item) {
     }
   } catch (e) {
     console.error('Erro ao salvar no Supabase', e);
-    alert('Erro ao enviar. Verifique sua conexão e tente novamente.');
+        alert('Erro ao enviar: ' + e.message);
   }
 }
 
