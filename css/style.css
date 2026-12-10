@@ -2233,4 +2233,5 @@ body {
 }
 .ad-curtain-inner {
   padding-top: 48px !important;
+  justify-content: flex-start !important;
 }
