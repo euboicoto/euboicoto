@@ -594,7 +594,7 @@ function renderAdSidebar(preferredCategory = '') {
           <div class="ad-curtain-card-text">
             <div class="ad-sidebar-title">${escapeHtml(ad.businessName)}</div>
             <div class="ad-sidebar-desc">${escapeHtml((ad.description || '').slice(0, 90))}${(ad.description || '').length > 90 ? '…' : ''}</div>
-            <div class="ad-sidebar-loc">📍 ${escapeHtml(locText)}</div>
+  
           </div>
         </div>
         <span class="ad-sidebar-cta">${ad.website ? '💬 Contato / Site →' : '📢 Saiba Mais'}</span>
@@ -900,8 +900,20 @@ async function submitAnuncio() {
   const planLabel = planEl ? planEl.options[planEl.selectedIndex].text : '1 mês — R$ 300,00';
   const imageInput = document.getElementById('a-image');
 
-  if (!ownerName || !businessName || !type || !category || !state || !city || !email) {
-    showToast('Preencha todos os campos obrigatórios (*).', 'error');
+    const contactType = document.querySelector('input[name="a-contact-type"]:checked')?.value || 'whatsapp';
+  const ddi = (document.getElementById('a-ddi')?.value || '+55').replace(/\D/g, '');
+  let contactLink = '';
+  if (contactType === 'whatsapp') {
+    const digits = phone.replace(/\D/g, '');
+    if (!digits) { showToast('⚠️ Você escolheu WhatsApp: preencha o DDD + número.', 'error'); return; }
+    const full = digits.startsWith(ddi) ? digits : ddi + digits;
+    contactLink = 'https://wa.me/' + full + '?text=' + encodeURIComponent('Vi seu anuncio no site EuBoicoto.com e gostaria de maiores informacoes');
+  } else {
+    if (!website) { showToast('⚠️ Você escolheu Site: preencha o endereço do site.', 'error'); return; }
+    contactLink = /^https?:\/\//i.test(website) ? website : 'https://' + website;
+  }
+  if (!businessName) {
+    showToast('Preencha pelo menos o nome do estabelecimento.', 'error');
     return;
   }
 
@@ -929,7 +941,8 @@ async function submitAnuncio() {
       neighborhood,
       address,
       phone,
-      website,
+      contactType,
+      website: contactLink,
       description,
       email,
       planValue,
