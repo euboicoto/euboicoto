@@ -2241,6 +2241,7 @@ body {
   .logo-text { font-size: 14px; }
   .btn-nav { padding: 8px 10px; font-size: 12px; white-space: nowrap; }
 }
+
 @media (max-width: 640px) {
   .header-inner { gap: 4px !important; padding: 0 6px !important; }
   .logo-img-sm { width: 26px !important; height: 26px !important; }
