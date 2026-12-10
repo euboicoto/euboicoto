@@ -1054,3 +1054,27 @@ function adminReject(id) {
   renderAdminAds();
   if (typeof renderAdSidebar === 'function') renderAdSidebar();
 }
+// ===== BUSCA LIMPA: ESCONDE TITULO E NUMEROS =====
+function ajustarTelaBusca() {
+  const btnVoltar = [...document.querySelectorAll('button, a')]
+    .find(el => el.textContent.includes('Voltar para Home') && el.offsetParent !== null);
+  const esconder = btnVoltar ? 'none' : '';
+
+  document.querySelectorAll('h1, h2').forEach(h => {
+    if (h.textContent.includes('Denuncie e')) {
+      const bloco = h.closest('section') || h.parentElement;
+      if (bloco) bloco.style.display = esconder;
+    }
+  });
+
+  document.querySelectorAll('*').forEach(el => {
+    if (el.children.length === 0 && el.textContent.trim() === 'BOICOTADOS') {
+      const bloco = el.closest('section') || el.parentElement.parentElement;
+      if (bloco) bloco.style.display = esconder;
+    }
+  });
+}
+new MutationObserver(() => ajustarTelaBusca())
+  .observe(document.body, { childList: true, subtree: true });
+document.addEventListener('click', () => setTimeout(ajustarTelaBusca, 300));
+ajustarTelaBusca();
