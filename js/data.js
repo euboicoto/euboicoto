@@ -661,6 +661,14 @@ rejectAdvertiser = function(id) {
 
 document.addEventListener('DOMContentLoaded', sbLoad);
 async function performPublicAction(payload) {
+  try {
+    return await performPublicActionInner(payload);
+  } catch (e) {
+    alert('Erro ao registrar ação: ' + e.message);
+    return null;
+  }
+}
+async function performPublicActionInner(payload) {
   const result = await sbRequest('rpc/perform_action', {
     method: 'POST',
     body: JSON.stringify({
