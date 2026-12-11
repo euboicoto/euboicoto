@@ -660,3 +660,34 @@ rejectAdvertiser = function(id) {
 };
 
 document.addEventListener('DOMContentLoaded', sbLoad);
+async function performPublicAction(payload) {
+  const result = await sbRequest('rpc/perform_action', {
+    method: 'POST',
+    body: JSON.stringify({
+      p_action_type: payload.actionType,
+      p_boycott_id: payload.boycottId,
+      p_vote_type: payload.voteType || null,
+      p_comment_id: payload.commentId != null ? String(payload.commentId) : null,
+      p_comment_name: payload.commentName || null,
+      p_comment_text: payload.commentText || null
+    })
+  });
+
+  if (!result.ok) {
+    const seconds = result.remaining_seconds || 0;
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.ceil((seconds % 3600) / 60);
+    const wait = seconds ? `\n\nTente novamente em ${hours}h ${minutes}min.` : '';
+    alert((result.error || 'Não foi possível concluir a ação.') + wait);
+    return null;
+  }
+
+  const data = getAllBoycotts();
+  const index = data.findIndex(b => b.id === payload.boycottId);
+  if (index >= 0) {
+    data[index] = { ...data[index], ...result.data };
+    localStorage.setItem(KEYS.boycotts, JSON.stringify(data));
+  }
+
+  return result.data;
+}
