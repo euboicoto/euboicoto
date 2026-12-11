@@ -342,7 +342,7 @@ function openBoycottDetail(id, preserveScroll = false) {
     cooldownHtml = `
       <div class="comment-form" id="comment-form-${b.id}">
         <div class="comment-form-row">
-          <input class="comment-input-name" id="cname-${b.id}" type="text" placeholder="Seu nome *" maxlength="40" value="${escapeHtml(savedName)}" ${savedName ? 'readonly title="Nome salvo automaticamente"' : ''}>
+ <input class="comment-input-name" id="cname-${b.id}" type="text" placeholder="Seu nome ou apelido *" maxlength="40" autocomplete="off">
           <div class="comment-vote-choice">
             <button type="button" class="choice-btn ${commentVoteChoice[b.id] === 'valid' ? 'selected-valid' : ''}" onclick="setCommentVote('${b.id}','valid',this)">👍 Válido</button>
             <button type="button" class="choice-btn ${commentVoteChoice[b.id] === 'remove' ? 'selected-remove' : ''}" onclick="setCommentVote('${b.id}','remove',this)">👎 Remover</button>
