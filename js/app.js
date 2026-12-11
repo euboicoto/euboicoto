@@ -1026,8 +1026,41 @@ function renderAdminAds() {
   approved.forEach(function (ad) {
     html += adminAdCard(ad, false);
   });
+  var reported = [];
+  getAllBoycotts().forEach(function (b) {
+    (b.comments || []).forEach(function (c, idx) {
+      if ((c.reports || 0) > 0) reported.push({ boycott: b, comment: c, idx: idx });
+    });
+  });
+  reported.sort(function (a, b) { return (b.comment.reports || 0) - (a.comment.reports || 0); });
+
+  html += '<h3 style="margin:18px 0 10px;font-size:15px">🚩 Depoimentos denunciados (' + reported.length + ')</h3>';
+  if (!reported.length) {
+    html += '<p style="color:var(--text-muted);font-size:13px;margin-bottom:18px">Nenhum depoimento denunciado.</p>';
+  } else {
+    reported.forEach(function (r) {
+      html += '<div style="border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px">'
+        + '<div style="font-size:12px;color:var(--text-muted)">' + escapeHtml(r.boycott.name) + ' · 🚩 ' + (r.comment.reports || 0) + '/10 denúncias</div>'
+        + '<div style="font-size:13px;margin:4px 0"><strong>' + escapeHtml(r.comment.name) + ':</strong> ' + escapeHtml(r.comment.text) + '</div>'
+        + '<button onclick="adminDeleteComment(\'' + r.boycott.id + '\', \'' + (r.comment.id || r.idx) + '\')" style="background:#e53e3e;color:#fff;border:none;border-radius:6px;padding:6px 12px;cursor:pointer;font-size:12px">🗑️ Deletar depoimento</button>'
+        + '</div>';
+    });
+  }
 
   list.innerHTML = html;
+}
+function adminDeleteComment(boycottId, commentId) {
+  if (!confirm('Deletar este depoimento?')) return;
+  var data = getAllBoycotts();
+  var b = data.find(function (x) { return x.id === boycottId; });
+  if (!b) return;
+  b.comments = (b.comments || []).filter(function (c, idx) {
+    return String(c.id || idx) !== String(commentId);
+  });
+  localStorage.setItem(KEYS.boycotts, JSON.stringify(data));
+  if (typeof sbSave === 'function') sbSave('boycotts', b);
+  renderAdminAds();
+  showToast('🗑️ Depoimento deletado.', 'success');
 }
 
 function adminAdCard(ad, isPending) {
