@@ -589,9 +589,23 @@ async function sbRequest(path, options = {}) {
 
 async function sbLoad() {
   try {
+    async function sbFetchAll(table) {
+      let all = [];
+      let offset = 0;
+      while (true) {
+        const page = await sbRequest(
+          table + '?select=*&order=created_at.desc&limit=1000&offset=' + offset
+        );
+        all = all.concat(page);
+        if (page.length < 1000) break;
+        offset += 1000;
+      }
+      return all;
+    }
+
     const [boycotts, advertisers] = await Promise.all([
-      sbRequest('boycotts?select=*&order=created_at.desc'),
-      sbRequest('advertisers?select=*&order=created_at.desc')
+      sbFetchAll('boycotts'),
+      sbFetchAll('advertisers')
     ]);
     const bData = boycotts.map(r => ({ ...r.data, _rowId: r.id, status: r.status }));
     const aData = advertisers.map(r => ({ ...r.data, _rowId: r.id, status: r.status }));
