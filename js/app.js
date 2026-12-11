@@ -331,7 +331,7 @@ function openBoycottDetail(id, preserveScroll = false) {
   const validPct = totalVotes > 0 ? Math.round((b.votes.valid / totalVotes) * 100) : 50;
   const userVote = getUserVote(b.id);
   const savedName = getUserName();
-  const cooldown = canCommentOnBoycott(b.id);
+  const cooldown = { allowed: true, remainingMs: 0 };
 
   let cooldownHtml = '';
   if (!cooldown.allowed) {
@@ -445,36 +445,42 @@ function closeBoycottDetail() {
   renderAdSidebar();
 }
 
-function handleDetailVote(id, voteType) {
-  castVote(id, voteType);
-  openBoycottDetail(id, true);
+async function handleDetailVote(id, voteType) {
+  const updated = await performPublicAction({
+    actionType: 'vote',
+    boycottId: id,
+    voteType
+  });
+  if (updated) openBoycottDetail(id, true);
 }
 
-function voteComment(boycottId, idx, type) {
-  const data = getAllBoycotts();
-  const b = data.find(x => x.id === boycottId);
-  if (!b || !b.comments || !b.comments[idx]) return;
-  const c = b.comments[idx];
-  if (type === 'like') c.likes = (c.likes || 0) + 1;
-  else c.dislikes = (c.dislikes || 0) + 1;
-  localStorage.setItem(KEYS.boycotts, JSON.stringify(data));
-  openBoycottDetail(boycottId, true);
+async function voteComment(boycottId, idx, type) {
+  const b = getAllBoycotts().find(x => x.id === boycottId);
+  const comment = b?.comments?.[idx];
+  if (!comment) return;
+
+  const updated = await performPublicAction({
+    actionType: type === 'like' ? 'comment_like' : 'comment_dislike',
+    boycottId,
+    commentId: comment.id || idx
+  });
+  if (updated) openBoycottDetail(boycottId, true);
 }
 
-function reportComment(boycottId, idx) {
-  const data = getAllBoycotts();
-  const b = data.find(x => x.id === boycottId);
-  if (!b || !b.comments || !b.comments[idx]) return;
-  const c = b.comments[idx];
-  c.reports = (c.reports || 0) + 1;
-  if (c.reports > 10) {
-    b.comments.splice(idx, 1);
-    showToast('🗑️ Depoimento removido automaticamente após mais de 10 denúncias.', 'info');
-  } else {
-    showToast(`🚩 Depoimento denunciado (${c.reports}/11).`, 'info');
+async function reportComment(boycottId, idx) {
+  const b = getAllBoycotts().find(x => x.id === boycottId);
+  const comment = b?.comments?.[idx];
+  if (!comment) return;
+
+  const updated = await performPublicAction({
+    actionType: 'comment_report',
+    boycottId,
+    commentId: comment.id || idx
+  });
+  if (updated) {
+    showToast('🚩 Depoimento denunciado.', 'info');
+    openBoycottDetail(boycottId, true);
   }
-  localStorage.setItem(KEYS.boycotts, JSON.stringify(data));
-  openBoycottDetail(boycottId, true);
 }
 
 function setCommentVote(id, vote, btn) {
@@ -493,38 +499,30 @@ function updateCharCount(id) {
   counter.className = 'char-counter' + (len >= 48 ? ' danger' : len >= 40 ? ' warn' : '');
 }
 
-function submitComment(id) {
-  const cooldown = canCommentOnBoycott(id);
-  if (!cooldown.allowed) {
-    showToast('Aguarde 24 horas para comentar novamente neste boicotado.', 'error');
-    return;
-  }
-
-  const nameEl = document.getElementById('cname-' + id);
-  const textEl = document.getElementById('ctext-' + id);
-  const name = nameEl.value.trim();
-  const text = textEl.value.trim();
+async function submitComment(id) {
+  const name = document.getElementById('cname-' + id).value.trim();
+  const text = document.getElementById('ctext-' + id).value.trim();
 
   if (!name) { showToast('Digite seu nome para comentar.', 'error'); return; }
   if (!text) { showToast('Escreva seu depoimento.', 'error'); return; }
   if (text.length > 50) { showToast('Máximo de 50 caracteres.', 'error'); return; }
 
-  const vote = commentVoteChoice[id] || 'valid';
-  const filteredText = filterBadWords(text);
   const filteredName = filterBadWords(name);
-
+  const filteredText = filterBadWords(text);
   saveUserName(filteredName);
-  recordCommentTimestamp(id);
 
-  addComment(id, {
-    name: filteredName,
-    vote,
-    text: filteredText,
-    date: new Date().toISOString().split('T')[0]
+  const updated = await performPublicAction({
+    actionType: 'comment',
+    boycottId: id,
+    voteType: commentVoteChoice[id] || 'valid',
+    commentName: filteredName,
+    commentText: filteredText
   });
 
-  showToast('✅ Depoimento publicado!', 'success');
-  openBoycottDetail(id);
+  if (updated) {
+    showToast('✅ Depoimento publicado para todos!', 'success');
+    openBoycottDetail(id, true);
+  }
 }
 
 function setupAdSidebar() {
