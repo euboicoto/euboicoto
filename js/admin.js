@@ -63,6 +63,7 @@ function renderDashboard() {
   const approved      = allBoycotts.filter(b => b.status === 'approved');
   const pendingAds    = allAds.filter(a => a.status === 'pending');
   const approvedAds   = allAds.filter(a => a.status === 'approved');
+  renderReportedComments();
 
   // Stats
   document.getElementById('admin-stat-pending').textContent   = pending.length;
@@ -317,4 +318,43 @@ function showAdminToast(msg, type) {
 function escapeHtml(str) {
   if (!str) return '';
   return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+}
+function escapeHtmlAdmin(str) {
+  return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function renderReportedComments() {
+  const pane = document.getElementById('tab-reported');
+  if (!pane) return;
+  const reported = [];
+  getAllBoycotts().forEach(b => {
+    (b.comments || []).forEach((c, idx) => {
+      if ((c.reports || 0) > 0) reported.push({ boycott: b, comment: c, idx });
+    });
+  });
+  reported.sort((a, b) => (b.comment.reports || 0) - (a.comment.reports || 0));
+
+  if (!reported.length) {
+    pane.innerHTML = '<p style="color:var(--text-muted);font-size:13px;padding:12px">Nenhum depoimento denunciado.</p>';
+    return;
+  }
+
+  pane.innerHTML = reported.map(r =>
+    '<div style="border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:10px">'
+    + '<div style="font-size:12px;color:var(--text-muted)">' + escapeHtmlAdmin(r.boycott.name) + ' · 🚩 ' + (r.comment.reports || 0) + '/10 denúncias</div>'
+    + '<div style="font-size:14px;margin:6px 0"><strong>' + escapeHtmlAdmin(r.comment.name) + ':</strong> ' + escapeHtmlAdmin(r.comment.text) + '</div>'
+    + '<button onclick="adminDeleteReportedComment(\'' + r.boycott.id + '\', \'' + (r.comment.id || r.idx) + '\')" style="background:#e53e3e;color:#fff;border:none;border-radius:6px;padding:7px 14px;cursor:pointer;font-size:13px">🗑️ Deletar depoimento</button>'
+    + '</div>'
+  ).join('');
+}
+
+function adminDeleteReportedComment(boycottId, commentId) {
+  if (!confirm('Deletar este depoimento?')) return;
+  const data = getAllBoycotts();
+  const b = data.find(x => x.id === boycottId);
+  if (!b) return;
+  b.comments = (b.comments || []).filter((c, idx) => String(c.id || idx) !== String(commentId));
+  localStorage.setItem(KEYS.boycotts, JSON.stringify(data));
+  if (typeof sbSave === 'function') sbSave('boycotts', b);
+  renderReportedComments();
 }
