@@ -327,8 +327,9 @@ function openBoycottDetail(id, preserveScroll = false) {
   if (!b) return;
 
   const cat = CATEGORIES.find(c => c.id === b.category);
-  const totalVotes = b.votes.valid + b.votes.remove;
-  const validPct = totalVotes > 0 ? Math.round((b.votes.valid / totalVotes) * 100) : 50;
+  const voteDiff = Math.max(-100, Math.min(100, b.votes.valid - b.votes.remove));
+  const validPct = 50 + voteDiff / 2;
+  const removePct = 100 - validPct;
   const userVote = getUserVote(b.id);
   const savedName = getUserName();
   const cooldown = { allowed: true, remainingMs: 0 };
@@ -384,8 +385,8 @@ function openBoycottDetail(id, preserveScroll = false) {
     <!-- Thermometer -->
     <div class="thermometer-section">
       <div class="thermometer-labels">
-        <span class="label-valid">${validPct}% Boicote Válido</span>
-        <span class="label-remove">${100 - validPct}% Remover</span>
+      <span class="label-valid">${validPct.toFixed(1).replace('.0','')}% Boicote Válido</span>
+      <span class="label-remove">${removePct.toFixed(1).replace('.0','')}% Remover</span>
       </div>
       <div class="thermometer-bar">
         <div class="thermometer-fill-valid" style="width:${validPct}%"></div>
