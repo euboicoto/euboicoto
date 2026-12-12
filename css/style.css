@@ -2344,3 +2344,12 @@ body {
 .ad-detail-btn{flex:1;text-align:center;padding:12px;border-radius:10px;font-weight:800;text-decoration:none}
 .ad-detail-btn.whatsapp{background:#25d366;color:#062b16}
 .ad-detail-btn.site{background:var(--gold,#f59e0b);color:#000}
+
+/* Busca no celular: campo em cima, botões embaixo */
+@media (max-width: 640px) {
+  .search-bar { flex-wrap: wrap; border-radius: 24px; padding: 10px 12px; }
+  .search-icon { order: 1; }
+  .search-input { order: 2; flex: 1 1 calc(100% - 40px); font-size: 16px; }
+  .btn-nearby { order: 3; flex: 1; margin-left: 0; padding: 10px; }
+  .btn-search { order: 4; flex: 1; padding: 10px; }
+}

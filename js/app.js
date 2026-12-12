@@ -217,6 +217,15 @@ function setupFilters() {
 }
 
 // ---- Nearby Geolocation ----
+const BR_STATE_UF = {
+  'acre':'AC','alagoas':'AL','amapa':'AP','amazonas':'AM','bahia':'BA','ceara':'CE',
+  'distrito federal':'DF','espirito santo':'ES','goias':'GO','maranhao':'MA',
+  'mato grosso':'MT','mato grosso do sul':'MS','minas gerais':'MG','para':'PA',
+  'paraiba':'PB','parana':'PR','pernambuco':'PE','piaui':'PI','rio de janeiro':'RJ',
+  'rio grande do norte':'RN','rio grande do sul':'RS','rondonia':'RO','roraima':'RR',
+  'santa catarina':'SC','sao paulo':'SP','sergipe':'SE','tocantins':'TO'
+};
+
 function setupNearbyButton() {
   const btn = document.getElementById('btn-nearby');
   if (!btn) return;
@@ -225,40 +234,72 @@ function setupNearbyButton() {
       showToast('Seu navegador não suporta geolocalização.', 'error');
       return;
     }
+    btn.disabled = true;
     btn.textContent = '⏳ Localizando...';
+    const done = () => { btn.disabled = false; btn.textContent = '📍 Perto de mim'; };
+
     navigator.geolocation.getCurrentPosition(async pos => {
       try {
         const { latitude, longitude } = pos.coords;
-        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`);
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}&zoom=10&addressdetails=1&accept-language=pt-BR`
+        );
+        if (!res.ok) throw new Error('geocode');
         const data = await res.json();
         const addr = data.address || {};
-        const city = addr.city || addr.town || addr.village || addr.municipality || '';
+        const city = addr.city || addr.town || addr.village || addr.municipality || addr.county || '';
         const countryCode = (addr.country_code || 'br').toUpperCase();
         const supported = ['BR', 'US', 'PT', 'JP'].includes(countryCode) ? countryCode : 'BR';
+        let state = '';
+        const iso = addr['ISO3166-2-lvl4'] || '';
+        if (iso.includes('-')) state = iso.split('-').pop();
+        if (supported === 'BR') state = BR_STATE_UF[normalizeStr(addr.state || '')] || state;
 
-        searchState.country = supported;
+        const approved = getBoycotts('approved');
+        const inCountry = approved.filter(b => (b.country || 'BR') === supported);
+        const inCity = city ? inCountry.filter(b => fuzzyMatch(b.city, city)) : [];
+        const inState = state ? inCountry.filter(b => normalizeStr(b.state) === normalizeStr(state)) : [];
+
+        searchState = { name: '', type: '', country: supported, state: '', city: '', neighborhood: '' };
+        document.getElementById('search-input').value = '';
         document.querySelectorAll('.country-btn').forEach(b => b.classList.toggle('active', b.dataset.country === supported));
         updateFilterBarForCountry(supported);
 
-        if (city) {
+        if (inCity.length) {
           searchState.city = city;
-          if (supported !== 'BR') {
-            document.getElementById('filter-city-text').value = city;
-          }
-          showToast(`📍 Mostrando boicotados próximos a ${city}`, 'success');
+          showToast(`📍 ${inCity.length} boicotado(s) em ${city}`, 'success');
+        } else if (inState.length) {
+          searchState.state = state;
+          showToast(`📍 Nada em ${city || 'sua cidade'} ainda — mostrando ${state}`, 'info');
+        } else if (city) {
+          searchState.city = city;
+          showToast(`📍 Nada boicotado em ${city} ainda`, 'info');
         } else {
           showToast('📍 Localização obtida!', 'success');
         }
+
+        if (supported !== 'BR') {
+          document.getElementById('filter-city-text').value = searchState.city;
+        } else if (searchState.state) {
+          const stateEl = document.getElementById('filter-state');
+          if (stateEl) { stateEl.value = searchState.state; stateEl.dispatchEvent(new Event('change')); }
+        }
         renderResults();
-      } catch {
-        showToast('Não foi possível identificar sua cidade.', 'error');
+        document.getElementById('results-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch (e) {
+        showToast('Não foi possível identificar sua cidade. Tente de novo.', 'error');
       } finally {
-        btn.textContent = '📍 Perto de mim';
+        done();
       }
-    }, () => {
-      btn.textContent = '📍 Perto de mim';
-      showToast('Permissão de localização negada.', 'error');
-    });
+    }, err => {
+      done();
+      showToast(
+        err && err.code === 1
+          ? 'Permissão de localização negada. Libere a localização do site no navegador e tente de novo.'
+          : 'Não consegui obter sua localização. Tente de novo.',
+        'error'
+      );
+    }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
   });
 }
 
