@@ -91,10 +91,6 @@
       Anúncio
     </button>
     <div class="vitrine-inner">
-      <div class="vitrine-header">
-        <span>⭐ Sugestão</span>
-        <button class="vitrine-close" id="btn-close-curtain" title="Recolher cortina">✕</button>
-      </div>
       <div class="vitrine-body" id="vitrine-lateral-content"></div>
       <button class="btn-cta-ad" style="width:100%;margin-top:16px" onclick="openModal('modal-anuncio')">📢 Anuncie Aqui</button>
     </div>
@@ -342,21 +338,15 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label">Como o cliente chega até você? <span class="form-required">*</span></label>
-            <div class="form-hint" style="margin-bottom:8px">⚠️ Escolha <strong>uma</strong> opção: WhatsApp <strong>ou</strong> Site. É esse botão que vai aparecer no seu anúncio.</div>
-            <div style="display:flex;gap:16px;margin-bottom:10px">
-              <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
-                <input type="radio" name="a-contact-type" value="whatsapp" checked> 💬 WhatsApp
-              </label>
-              <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
-                <input type="radio" name="a-contact-type" value="site"> 🌐 Site
-              </label>
-            </div>
-            <div style="display:flex;gap:8px">
+            <label class="form-label">Contato para novos clientes <span class="form-required">*</span></label>
+            <div class="form-hint" style="margin-bottom:8px">Preencha o WhatsApp, o site, ou os dois. São esses botões que vão aparecer no seu anúncio.</div>
+            <label class="form-label" for="a-phone">💬 WhatsApp de contato</label>
+            <div style="display:flex;gap:8px;margin-bottom:8px">
               <input class="form-input" id="a-ddi" type="tel" value="+55" maxlength="5" style="max-width:80px" title="DDI do país">
               <input class="form-input" id="a-phone" type="tel" placeholder="DDD + número. Ex: 21 99999-9999" maxlength="20" style="flex:1">
             </div>
-            <input class="form-input" id="a-website" type="url" placeholder="https://seunegocio.com.br" style="margin-top:8px">
+            <label class="form-label" for="a-website">🌐 Website</label>
+            <input class="form-input" id="a-website" type="url" placeholder="https://seunegocio.com.br">
           </div>
 
           <div class="form-group">
@@ -399,6 +389,14 @@
           </div>
         </form>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL: DETALHE DO ANÚNCIO -->
+  <div class="modal-overlay" id="modal-ad-detail">
+    <div class="modal ad-detail-modal">
+      <button class="modal-close" onclick="closeModal('modal-ad-detail')" aria-label="Fechar">✕</button>
+      <div id="ad-detail-body"></div>
     </div>
   </div>
 

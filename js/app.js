@@ -529,15 +529,10 @@ async function submitComment(id) {
 function setupAdSidebar() {
   const curtain = document.getElementById('vitrine');
   const toggleBtn = document.getElementById('vitrine-toggle');
-  const closeBtn = document.getElementById('btn-close-curtain');
-  if (!curtain || !toggleBtn || !closeBtn) return;
+  if (!curtain || !toggleBtn) return;
 
   toggleBtn.addEventListener('click', () => {
     curtain.classList.toggle('open');
-  });
-
-  closeBtn.addEventListener('click', () => {
-    curtain.classList.remove('open');
   });
 
   renderAdSidebar();
@@ -584,25 +579,42 @@ function renderAdSidebar(preferredCategory = '') {
       return a.rand - b.rand;
     })
     .map(x => x.ad)
-    .slice(0, 3);
+    .slice(0, 4);
 
-  content.innerHTML = activeAds.map(ad => {
-    const url = ad.website || '#';
-    const locText = [ad.city, ad.state].filter(Boolean).join('/') || (COUNTRIES.find(c => c.code === (ad.country || 'BR'))?.name || 'Brasil');
-    return `
-      <a class="vitrine-lateral-card vitrine-card" href="${escapeHtml(url)}" ${ad.website ? 'target="_blank" rel="noopener"' : 'onclick="openModal(\'modal-anuncio\');return false"'}>
-        <span class="vitrine-lateral-badge">${ad.featured ? '⭐ Destaque' : '📢 Sugestão'}</span>
-        <div class="vitrine-card-body">
-          ${ad.image ? `<img class="vitrine-thumb" src="${escapeHtml(ad.image)}" alt="${escapeHtml(ad.businessName)}">` : ''}
-          <div class="vitrine-card-text">
-            <div class="vitrine-lateral-title">${escapeHtml(ad.businessName)}</div>
-            <div class="vitrine-lateral-desc">${escapeHtml((ad.description || '').slice(0, 90))}${(ad.description || '').length > 90 ? '…' : ''}</div>
-  
-          </div>
-        </div>
-        <span class="vitrine-lateral-cta">${ad.website ? '💬 Contato / Site →' : '📢 Saiba Mais'}</span>
-      </a>`;
-  }).join('');
+  window._vitrineAds = activeAds;
+  content.innerHTML = '<div class="vitrine-grid">' + activeAds.map(ad => `
+      <button type="button" class="vitrine-square" onclick="openAdDetail('${escapeHtml(ad.id)}')" aria-label="Ver anúncio de ${escapeHtml(ad.businessName || '')}">
+        ${ad.image ? `<img src="${escapeHtml(ad.image)}" alt="">` : `<span class="vitrine-square-fallback">${escapeHtml((ad.businessName || '?').trim().charAt(0).toUpperCase())}</span>`}
+      </button>`).join('') + '</div>';
+}
+
+
+function safeHttpUrl(url) {
+  try {
+    const u = new URL(/^https?:\/\//i.test(url || '') ? url : 'https://' + url);
+    return (u.protocol === 'http:' || u.protocol === 'https:') ? u.href : '';
+  } catch (e) { return ''; }
+}
+
+function openAdDetail(id) {
+  const ad = (window._vitrineAds || []).find(a => String(a.id) === String(id));
+  if (!ad) return;
+  let whatsapp = safeHttpUrl(ad.whatsapp || '');
+  let website = safeHttpUrl(ad.website || '');
+  if (!whatsapp && website && /(^|\.)wa\.me$/i.test(new URL(website).hostname)) {
+    whatsapp = website; website = '';
+  }
+  const loc = [ad.neighborhood, ad.city, ad.state].filter(Boolean).join(' · ');
+  document.getElementById('ad-detail-body').innerHTML = `
+    ${ad.image ? `<img class="ad-detail-img" src="${escapeHtml(ad.image)}" alt="${escapeHtml(ad.businessName || '')}">` : ''}
+    <h2 class="ad-detail-title">${escapeHtml(ad.businessName || '')}</h2>
+    ${loc ? `<p class="ad-detail-loc">📍 ${escapeHtml(loc)}</p>` : ''}
+    ${ad.description ? `<p class="ad-detail-desc">${escapeHtml(ad.description)}</p>` : ''}
+    <div class="ad-detail-actions">
+      ${whatsapp ? `<a class="ad-detail-btn whatsapp" href="${escapeHtml(whatsapp)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ''}
+      ${website ? `<a class="ad-detail-btn site" href="${escapeHtml(website)}" target="_blank" rel="noopener">🌐 Website</a>` : ''}
+    </div>`;
+  openModal('modal-ad-detail');
 }
 
 // ---- Advertisers (apenas na cortina lateral) ----
@@ -903,17 +915,14 @@ async function submitAnuncio() {
   const planLabel = planEl ? planEl.options[planEl.selectedIndex].text : '1 mês — R$ 300,00';
   const imageInput = document.getElementById('a-image');
 
-    const contactType = document.querySelector('input[name="a-contact-type"]:checked')?.value || 'whatsapp';
   const ddi = (document.getElementById('a-ddi')?.value || '+55').replace(/\D/g, '');
-  let contactLink = '';
-  if (contactType === 'whatsapp') {
-    const digits = phone.replace(/\D/g, '');
-    if (!digits) { showToast('⚠️ Você escolheu WhatsApp: preencha o DDD + número.', 'error'); return; }
-    const full = digits.startsWith(ddi) ? digits : ddi + digits;
-    contactLink = 'https://wa.me/' + full + '?text=' + encodeURIComponent('Vi seu anuncio no site EuBoicoto.com e gostaria de maiores informacoes');
-  } else {
-    if (!website) { showToast('⚠️ Você escolheu Site: preencha o endereço do site.', 'error'); return; }
-    contactLink = /^https?:\/\//i.test(website) ? website : 'https://' + website;
+  const digits = phone.replace(/\D/g, '');
+  const whatsapp = digits
+    ? 'https://wa.me/' + (digits.startsWith(ddi) ? digits : ddi + digits) + '?text=' + encodeURIComponent('Vi seu anuncio no site EuBoicoto.com e gostaria de maiores informacoes')
+    : '';
+  const websiteLink = website ? (/^https?:\/\//i.test(website) ? website : 'https://' + website) : '';
+  if (!whatsapp && !websiteLink) {
+    showToast('⚠️ Preencha o WhatsApp de contato, o website, ou os dois.', 'error'); return;
   }
   if (!businessName) {
     showToast('Preencha pelo menos o nome do estabelecimento.', 'error');
@@ -944,8 +953,8 @@ async function submitAnuncio() {
       neighborhood,
       address,
       phone,
-      contactType,
-      website: contactLink,
+      whatsapp,
+      website: websiteLink,
       description,
       email,
       planValue,

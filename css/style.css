@@ -2327,3 +2327,20 @@ body {
   input, select, textarea {
     font-size: 16px !important;
   }
+
+/* Anúncios: quadrados 2 por linha + detalhe */
+.vitrine-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vitrine-square{aspect-ratio:1/1;padding:0;border:1px solid rgba(245,158,11,.35);border-radius:12px;overflow:hidden;background:var(--surface,#151515);cursor:pointer}
+.vitrine-square img{width:100%;height:100%;object-fit:cover;display:block}
+.vitrine-square-fallback{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:44px;font-weight:800;color:var(--gold,#f59e0b)}
+.vitrine{max-height:52vh !important}
+.vitrine-inner{max-height:48vh !important}
+.ad-detail-modal{max-width:520px}
+.ad-detail-img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px;margin-bottom:14px}
+.ad-detail-title{margin:0 0 6px;font-size:22px}
+.ad-detail-loc{color:var(--text-muted);margin:0 0 8px}
+.ad-detail-desc{line-height:1.5;margin:0 0 16px}
+.ad-detail-actions{display:flex;gap:10px;flex-wrap:wrap}
+.ad-detail-btn{flex:1;text-align:center;padding:12px;border-radius:10px;font-weight:800;text-decoration:none}
+.ad-detail-btn.whatsapp{background:#25d366;color:#062b16}
+.ad-detail-btn.site{background:var(--gold,#f59e0b);color:#000}
