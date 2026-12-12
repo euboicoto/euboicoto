@@ -334,7 +334,7 @@
 
                     <div class="form-group">
             <label class="form-label" for="a-neighborhood">Bairro</label>
-            <input class="form-input" id="a-neighborhood" type="text" placeholder="Bairro de atuação" maxlength="80">
+            <input class="form-input" id="a-neighborhood" type="text" placeholder="Bairro de atuação (obrigatório no Plano Bairro)" maxlength="80">
           </div>
 
           <div class="form-group">
@@ -366,10 +366,12 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="a-plan">Plano Desejado (Prioridade: País &gt; Cidade &gt; Bairro) <span class="form-required">*</span></label>
+            <label class="form-label" for="a-plan">Plano Desejado (alcance: País, Estado, Cidade ou Bairro) <span class="form-required">*</span></label>
             <select class="form-select" id="a-plan" required>
               <option value="pais-7">🇧🇷 Plano País — 1 semana (R$ 100,00)</option>
               <option value="pais-30" selected>🇧🇷 Plano País — 1 mês (R$ 300,00)</option>
+              <option value="estado-7">🗺️ Plano Estado — 1 semana (R$ 90,00)</option>
+              <option value="estado-30">🗺️ Plano Estado — 1 mês (R$ 280,00)</option>
               <option value="cidade-7">🏙️ Plano Cidade — 1 semana (R$ 80,00)</option>
               <option value="cidade-30">🏙️ Plano Cidade — 1 mês (R$ 250,00)</option>
               <option value="bairro-7">📍 Plano Bairro — 1 semana (R$ 50,00)</option>

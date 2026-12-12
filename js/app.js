@@ -584,6 +584,7 @@ function adPlanScope(ad) {
   const plan = String(ad.planValue || '');
   if (plan.startsWith('bairro')) return 'bairro';
   if (plan.startsWith('cidade')) return 'cidade';
+  if (plan.startsWith('estado')) return 'estado';
   if (plan.startsWith('pais')) return 'pais';
   return (!ad.state && !ad.city) ? 'pais' : 'cidade';
 }
@@ -621,6 +622,7 @@ function renderAdSidebar(preferredCategory = '', contextBoycott = null) {
       let score = -1;
       if (scope === 'bairro' && sameNeighborhood) score = 4;
       else if (scope === 'cidade' && sameCity) score = 3;
+      else if (scope === 'estado' && sameState) score = 2;
       else if (scope === 'cidade' && sameState && !ctx.city) score = 2;
       else if (scope === 'pais') score = 1;
       return score >= 0 ? { ad, score } : null;
@@ -993,6 +995,17 @@ async function submitAnuncio() {
   if (!businessName) {
     showToast('Preencha pelo menos o nome do estabelecimento.', 'error');
     return;
+  }
+
+  const planScope = planValue.split('-')[0];
+  if ((planScope === 'estado' || planScope === 'cidade' || planScope === 'bairro') && !state) {
+    showToast('⚠️ Para este plano, selecione o estado/região.', 'error'); return;
+  }
+  if ((planScope === 'cidade' || planScope === 'bairro') && !city) {
+    showToast('⚠️ Para este plano, selecione a cidade.', 'error'); return;
+  }
+  if (planScope === 'bairro' && !neighborhood) {
+    showToast('⚠️ Para o Plano Bairro, preencha o bairro.', 'error'); return;
   }
 
   let image = null;
