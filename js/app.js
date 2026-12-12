@@ -475,7 +475,7 @@ function openBoycottDetail(id, preserveScroll = false) {
 
   document.getElementById('home-view').style.display = 'none';
   document.getElementById('detail-view').style.display = 'block';
-  renderAdSidebar(b.category);
+  renderAdSidebar(b.category, b);
   if (!preserveScroll) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -580,43 +580,68 @@ function setupAdSidebar() {
     curtain.classList.remove('open');
 }
 
-function renderAdSidebar(preferredCategory = '') {
+function adPlanScope(ad) {
+  const plan = String(ad.planValue || '');
+  if (plan.startsWith('bairro')) return 'bairro';
+  if (plan.startsWith('cidade')) return 'cidade';
+  if (plan.startsWith('pais')) return 'pais';
+  return (!ad.state && !ad.city) ? 'pais' : 'cidade';
+}
+
+function renderAdSidebar(preferredCategory = '', contextBoycott = null) {
   const curtain = document.getElementById('vitrine');
   const content = document.getElementById('vitrine-lateral-content');
   if (!curtain || !content) return;
 
   const allActive = getAdvertisers('approved').filter(isAdActive);
-  let activeAds = allActive.filter(a => {
-    const aCountry = a.country || 'BR';
-    // País diferente: não mostra
-    if (searchState.country && aCountry !== searchState.country) return false;
-    // Plano País (sem estado/cidade) aparece em qualquer lugar do país
-    const isNational = !a.state && !a.city;
-    if (isNational) return true;
-    // Se usuário filtrou estado/cidade, tenta casar; senão mostra
-    if (a.state && searchState.state && normalizeStr(a.state) !== normalizeStr(searchState.state)) return false;
-    if (a.city && searchState.city && !fuzzyMatch(a.city, searchState.city)) return false;
-    return true;
-  });
+  const hasSearch = !!(searchState.name || searchState.type || searchState.state ||
+    searchState.city || searchState.neighborhood || searchState.country !== 'BR');
+  const ctx = contextBoycott ? {
+    country: contextBoycott.country || 'BR',
+    state: contextBoycott.state || '',
+    city: contextBoycott.city || '',
+    neighborhood: contextBoycott.neighborhood || ''
+  } : (hasSearch ? { ...searchState } : null);
 
-  // Fallback: se nada bateu com o filtro local, mostra todos os aprovados do país
-  if (!activeAds.length) {
-    activeAds = allActive.filter(a => (a.country || 'BR') === (searchState.country || 'BR'));
+  let activeAds;
+  if (!ctx) {
+    // Primeira página: só anúncios aprovados marcados como destaque no admin.
+    activeAds = allActive.filter(a => a.featured)
+      .map(ad => ({ ad, score: 0 }));
+  } else {
+    // Busca/detalhe: anúncio acompanha a localidade, do mais específico ao país.
+    activeAds = allActive.map(ad => {
+      if ((ad.country || 'BR') !== (ctx.country || 'BR')) return null;
+      const scope = adPlanScope(ad);
+      const sameNeighborhood = ctx.neighborhood && ad.neighborhood &&
+        fuzzyMatch(ad.neighborhood, ctx.neighborhood) && fuzzyMatch(ad.city, ctx.city);
+      const sameCity = ctx.city && ad.city && fuzzyMatch(ad.city, ctx.city);
+      const sameState = ctx.state && ad.state &&
+        normalizeStr(ad.state) === normalizeStr(ctx.state);
+      let score = -1;
+      if (scope === 'bairro' && sameNeighborhood) score = 4;
+      else if (scope === 'cidade' && sameCity) score = 3;
+      else if (scope === 'cidade' && sameState && !ctx.city) score = 2;
+      else if (scope === 'pais') score = 1;
+      return score >= 0 ? { ad, score } : null;
+    }).filter(Boolean);
   }
 
   if (!activeAds.length) {
     content.innerHTML = `<p style="font-size:13px;color:var(--text-muted);text-align:center">Nenhum anúncio ativo nesta região.</p>`;
+    window._vitrineAds = [];
     return;
   }
 
-  // Revezamento aleatório por atualização de página, priorizando categoria parecida e destaques
+  // Prioridade: localidade mais específica > destaque > categoria parecida > revezamento.
   activeAds = activeAds
-    .map(ad => ({ ad, rand: Math.random() }))
+    .map(x => ({ ...x, rand: Math.random() }))
     .sort((a, b) => {
-      const catMatchA = preferredCategory && a.ad.category === preferredCategory ? 1 : 0;
-      const catMatchB = preferredCategory && b.ad.category === preferredCategory ? 1 : 0;
-      if (catMatchB !== catMatchA) return catMatchB - catMatchA;
+      if (b.score !== a.score) return b.score - a.score;
       if ((b.ad.featured ? 1 : 0) !== (a.ad.featured ? 1 : 0)) return (b.ad.featured ? 1 : 0) - (a.ad.featured ? 1 : 0);
+      const catA = preferredCategory && a.ad.category === preferredCategory ? 1 : 0;
+      const catB = preferredCategory && b.ad.category === preferredCategory ? 1 : 0;
+      if (catB !== catA) return catB - catA;
       return a.rand - b.rand;
     })
     .map(x => x.ad)
