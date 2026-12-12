@@ -8,8 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 function checkLogin() {
-  const loggedIn = sessionStorage.getItem('boicote_admin_logged');
-  if (loggedIn === 'true') {
+  if (getAdminToken()) {
     showDashboard();
   } else {
     document.getElementById('login-screen').style.display = 'flex';
@@ -18,9 +17,10 @@ function checkLogin() {
 }
 
 document.getElementById('btn-login')?.addEventListener('click', async () => {
+  const email = document.getElementById('admin-email').value.trim();
   const pass = document.getElementById('admin-pass').value;
-  if (await checkAdminPass(pass)) {
-    sessionStorage.setItem('boicote_admin_logged', 'true');
+  if (await adminSignIn(email, pass)) {
+    await sbLoad();
     showDashboard();
   } else {
     document.getElementById('login-error').style.display = 'block';
@@ -34,7 +34,8 @@ document.getElementById('admin-pass')?.addEventListener('keydown', e => {
 });
 
 document.getElementById('btn-logout')?.addEventListener('click', () => {
-  sessionStorage.removeItem('boicote_admin_logged');
+  adminSignOut();
+  sbLoad();
   checkLogin();
 });
 

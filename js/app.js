@@ -996,10 +996,12 @@ function openAdminPanel() {
 }
 
 async function adminLogin() {
+  var email = (document.getElementById('admin-email').value || '').trim();
   var pass = (document.getElementById('admin-pass').value || '').trim();
-  if (!pass) { showToast('Digite a senha de admin.', 'error'); return; }
-  var ok = await checkAdminPass(pass);
-  if (!ok) { showToast('Senha incorreta.', 'error'); return; }
+  if (!email || !pass) { showToast('Digite e-mail e senha de admin.', 'error'); return; }
+  var ok = await adminSignIn(email, pass);
+  if (!ok) { showToast('E-mail ou senha incorretos.', 'error'); return; }
+  await sbLoad();
   document.getElementById('admin-login-view').style.display = 'none';
   document.getElementById('admin-panel-view').style.display = '';
   renderAdminAds();

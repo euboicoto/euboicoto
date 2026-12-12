@@ -411,8 +411,10 @@
       </div>
       <div class="modal-body">
         <div id="admin-login-view">
-          <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px">Entre com a senha de administrador para aprovar anúncios.</p>
+          <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px">Entre com e-mail e senha de administrador para aprovar anúncios.</p>
           <div class="form-group">
+            <label class="form-label" for="admin-email">E-mail</label>
+            <input class="form-input" id="admin-email" type="email" placeholder="E-mail de admin" autocomplete="username">
             <label class="form-label" for="admin-pass">Senha</label>
             <input class="form-input" id="admin-pass" type="password" placeholder="Senha admin" onkeydown="if(event.key==='Enter')adminLogin()">
           </div>

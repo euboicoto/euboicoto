@@ -293,17 +293,15 @@ const KEYS = {
   userName: 'boicote_user_name',
   commentCooldowns: 'boicote_comment_cooldowns',
   initialized: 'boicote_initialized',
-  adminPass: 'boicote_admin_pass'
 };
 
-const ADMIN_PASS_HASH = '8e4d73d10bd7d6aa8a8f300c73834caedaf262c065950911fd0006beab342704';
 
 function initData() {
   if (!localStorage.getItem(KEYS.initialized)) {
     localStorage.setItem(KEYS.boycotts, JSON.stringify([]));
     localStorage.setItem(KEYS.advertisers, JSON.stringify(SAMPLE_ADVERTISERS));
     localStorage.setItem(KEYS.votes, JSON.stringify({}));
-    localStorage.setItem(KEYS.adminPass, ADMIN_PASS_HASH);
+    localStorage.removeItem('boicote_admin_pass');
     localStorage.setItem(KEYS.initialized, 'true');
   }
   if (!localStorage.getItem('boicote_v3_ad')) {
@@ -313,7 +311,7 @@ function initData() {
   if (!localStorage.getItem('boicote_v5_clean')) {
     localStorage.setItem(KEYS.boycotts, JSON.stringify([]));
     localStorage.setItem(KEYS.votes, JSON.stringify({}));
-    localStorage.setItem(KEYS.adminPass, ADMIN_PASS_HASH);
+    localStorage.removeItem('boicote_admin_pass');
     localStorage.setItem('boicote_v5_clean', 'true');
   }
 }
@@ -450,10 +448,26 @@ function generateId(prefix) {
   return prefix + Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
 }
 
-async function checkAdminPass(pass) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pass));
-  const hash = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-  return hash === (localStorage.getItem(KEYS.adminPass) || ADMIN_PASS_HASH);
+// Admin de verdade: login no Supabase Auth (a senha nunca fica no código).
+// O token fica só na sessão do navegador e é enviado nas chamadas de admin.
+function getAdminToken() {
+  return sessionStorage.getItem('boicote_admin_token') || '';
+}
+async function adminSignIn(email, pass) {
+  const res = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=password', {
+    method: 'POST',
+    headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: email, password: pass })
+  });
+  if (!res.ok) return false;
+  const data = await res.json();
+  if (!data.access_token) return false;
+  sessionStorage.setItem('boicote_admin_token', data.access_token);
+  return true;
+}
+function adminSignOut() {
+  sessionStorage.removeItem('boicote_admin_token');
+  sessionStorage.removeItem('boicote_admin_logged');
 }
 
 // Fuzzy search helper
@@ -572,11 +586,14 @@ const SUPABASE_URL = 'https://ltifctzwvhbylhkfijtc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_aU_Eiwimq5KNvU_rjKSK9Q_NNqA4leT';
 
 async function sbRequest(path, options = {}) {
+  const token = getAdminToken();
   const res = await fetch(SUPABASE_URL + '/rest/v1/' + path, {
     ...options,
     headers: {
       apikey: SUPABASE_KEY,
-     
+      // Admin logado: o token vai junto, senão o banco trata como visitante
+      // e as policies de admin nunca valem.
+      ...(token ? { Authorization: 'Bearer ' + token } : {}),
       'Content-Type': 'application/json',
       Prefer: 'return=representation',
       ...(options.headers || {})
@@ -589,36 +606,46 @@ async function sbRequest(path, options = {}) {
 
 async function sbLoad() {
   try {
-    async function sbFetchAll(table) {
-      let all = [];
-      let offset = 0;
-      while (true) {
-        const page = await sbRequest(
-          table + '?select=*&order=created_at.desc&limit=1000&offset=' + offset
-        );
-        all = all.concat(page);
-        if (page.length < 1000) break;
-        offset += 1000;
+    let boycotts, advertisers;
+    if (getAdminToken()) {
+      // Admin logado: lê tudo (inclusive pendentes e contatos) com o token.
+      async function sbFetchAll(table) {
+        let all = [];
+        let offset = 0;
+        while (true) {
+          const page = await sbRequest(
+            table + '?select=*&order=created_at.desc&limit=1000&offset=' + offset
+          );
+          all = all.concat(page);
+          if (page.length < 1000) break;
+          offset += 1000;
+        }
+        return all;
       }
-      return all;
+      [boycotts, advertisers] = await Promise.all([
+        sbFetchAll('boycotts'),
+        sbFetchAll('advertisers')
+      ]);
+    } else {
+      // Visitante: função no banco devolve só aprovados e, dos anunciantes,
+      // sem e-mail, telefone e nome do dono.
+      const pub = await sbRequest('rpc/get_public_data', { method: 'POST', body: '{}' });
+      boycotts = pub.boycotts || [];
+      advertisers = pub.advertisers || [];
     }
-
-    const [boycotts, advertisers] = await Promise.all([
-      sbFetchAll('boycotts'),
-      sbFetchAll('advertisers')
-    ]);
     const bData = boycotts.map(r => ({ ...r.data, _rowId: r.id, status: r.status }));
     const aData = advertisers.map(r => ({ ...r.data, _rowId: r.id, status: r.status }));
     localStorage.setItem(KEYS.boycotts, JSON.stringify(bData));
-    const sampleIds = SAMPLE_ADVERTISERS.map(a => a.id);
     const mergedAds = [...aData, ...SAMPLE_ADVERTISERS.filter(a => !aData.some(x => x.id === a.id))];
     localStorage.setItem(KEYS.advertisers, JSON.stringify(mergedAds));
     if (typeof renderBoycotts === 'function') renderBoycotts();
     if (typeof renderAds === 'function') renderAds();
     if (typeof renderAdvertisers === 'function') renderAdvertisers();
-    if (typeof updateStats === 'function') updateStats();     if (typeof renderResults === 'function') renderResults();
+    if (typeof updateStats === 'function') updateStats();
+    if (typeof renderResults === 'function') renderResults();
     if (typeof renderStats === 'function') renderStats();
     if (typeof renderAdminList === 'function' && document.getElementById('admin-panel-view')?.style.display !== 'none') renderAdminList();
+    if (typeof renderDashboard === 'function' && document.getElementById('dashboard')?.style.display === 'block') renderDashboard();
   } catch (e) {
     console.error('Erro ao carregar do Supabase', e);
   }
@@ -626,13 +653,23 @@ async function sbLoad() {
 
 async function sbSave(table, item) {
   try {
-    const payload = { data: item, status: item.status || (table === 'boycotts' ? 'approved' : 'pending') };
-    if (item._rowId) {
+    if (getAdminToken() && item._rowId) {
+      // Admin: atualiza a linha direto (policy exige usuário admin).
+      const payload = { data: item, status: item.status || (table === 'boycotts' ? 'approved' : 'pending') };
       await sbRequest(table + '?id=eq.' + item._rowId, { method: 'PATCH', body: JSON.stringify(payload) });
-    } else {
-      const rows = await sbRequest(table, { method: 'POST', body: JSON.stringify(payload) });
-      if (rows[0]) {
-        item._rowId = rows[0].id;
+    } else if (getAdminToken() && !item._rowId) {
+      // Admin mexendo em item só local (ex.: anúncio de exemplo): não
+      // enviar como se fosse envio público, senão vira registro pendente.
+      return;
+    } else if (!item._rowId) {
+      // Público: envia por função no banco, que força o status certo
+      // (denúncia já aprovada, anúncio pendente) e não deixa editar os outros.
+      const rpc = table === 'boycotts' ? 'rpc/submit_boycott' : 'rpc/submit_advertiser';
+      const clean = { ...item };
+      delete clean._rowId;
+      const rowId = await sbRequest(rpc, { method: 'POST', body: JSON.stringify({ p_data: clean }) });
+      if (rowId) {
+        item._rowId = rowId;
         const key = table === 'boycotts' ? KEYS.boycotts : KEYS.advertisers;
         const local = JSON.parse(localStorage.getItem(key) || '[]');
         const idx = local.findIndex(x => x.id === item.id);
@@ -641,7 +678,7 @@ async function sbSave(table, item) {
     }
   } catch (e) {
     console.error('Erro ao salvar no Supabase', e);
-        alert('Erro ao enviar: ' + e.message);
+    alert('Erro ao enviar: ' + e.message);
   }
 }
 
