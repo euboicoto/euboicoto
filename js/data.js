@@ -633,7 +633,7 @@ async function sbLoad() {
       boycotts = pub.boycotts || [];
       advertisers = pub.advertisers || [];
     }
-    const bData = boycotts.map(r => ({ ...r.data, _rowId: r.id, status: r.status }));
+    const bData = boycotts.map((r, i) => ({ ...r.data, _rowId: r.id, status: r.status, _ordem: i })); // banco ja devolve do mais novo pro mais velho
     const aData = advertisers.map(r => ({ ...r.data, _rowId: r.id, status: r.status }));
     localStorage.setItem(KEYS.boycotts, JSON.stringify(bData));
     const mergedAds = [...aData, ...SAMPLE_ADVERTISERS.filter(a => !aData.some(x => x.id === a.id))];

@@ -323,8 +323,10 @@ if (statsBar) statsBar.style.display = hasFilter ? 'none' : '';
     return true;
   });
 
-  // Sort newest first
-  filtered.sort((a, b) => (b.dateAdded || '').localeCompare(a.dateAdded || ''));
+  // Mais novo sempre no topo: a ordem do banco (created_at desc) manda;
+  // denuncia recem-feita neste aparelho entra na frente de todas.
+  filtered.sort((a, b) => (a._ordem ?? 1e9) - (b._ordem ?? 1e9)
+    || (b.dateAdded || '').localeCompare(a.dateAdded || ''));
 
   const titleEl = document.getElementById('results-title');
   if (!hasFilter) {
@@ -907,6 +909,7 @@ function submitDenuncia() {
     description: filterBadWords(description),
     proofLinks,
     dateAdded: new Date().toISOString().split('T')[0],
+    _ordem: -Date.now(),
     status: 'approved',
     votes: { valid: 0, remove: 0 },
     comments: []
