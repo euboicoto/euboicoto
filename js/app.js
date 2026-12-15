@@ -306,14 +306,14 @@ function setupNearbyButton() {
 // ---- Render Results (Grid Squares, max 10 on home) ----
 function renderResults() {
   const allApproved = getBoycotts('approved');
-  const hasFilter = searchState.name || searchState.type || searchState.state || searchState.city || searchState.neighborhood || searchState.country !== 'BR';
+  const hasFilter = searchState.name || searchState.type || searchState.state || searchState.city || searchState.neighborhood;
 
   const statsBar = document.querySelector('.stats-bar');
 if (statsBar) statsBar.style.display = hasFilter ? 'none' : '';
   
   let filtered = allApproved.filter(b => {
     const bCountry = b.country || 'BR';
-    if (searchState.country && bCountry !== searchState.country) return false;
+    if (hasFilter && searchState.country && bCountry !== searchState.country) return false; // Ultimos 10 mostra todos os paises
     if (searchState.type === 'fisico' && (b.category === 'estabelecimento-virtual' || b.category === 'comercio-virtual')) return false;
     if (searchState.type === 'virtual' && b.category !== 'estabelecimento-virtual' && b.category !== 'comercio-virtual') return false;
     if (searchState.name && !fuzzyMatch(b.name, searchState.name)) return false;
