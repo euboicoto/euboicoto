@@ -22,7 +22,7 @@
         <span class="logo-text"><span>EuBoicoto.com</span></span>
       </a>
       <nav class="header-nav">
-        <button class="btn-nav btn-primary" onclick="openModal('modal-denuncia')">Boicotar</button>
+        <button class="btn-nav btn-primary" onclick="openDenuncia()">Boicotar</button>
         <button class="btn-theme-toggle" id="btn-theme-toggle" title="Alternar modo claro/escuro" aria-label="Alternar tema">☀️</button>
       </nav>
     </div>
@@ -131,12 +131,39 @@
   <div class="modal-overlay" id="modal-denuncia" role="dialog" aria-modal="true" aria-labelledby="modal-denuncia-title">
     <div class="modal">
       <div class="modal-header">
-        <h2 class="modal-title" id="modal-denuncia-title">➕ Denunciar <span>Estabelecimento</span></h2>
+        <h2 class="modal-title" id="modal-denuncia-title">➕ Fazer <span>Denúncia</span></h2>
         <button class="btn-modal-close" onclick="closeModal('modal-denuncia')" aria-label="Fechar">✕</button>
       </div>
       <div class="modal-body">
-        <form id="form-denuncia" onsubmit="return false">
-          <div class="form-row">
+        <div id="denuncia-escolha">
+          <p class="denuncia-escolha-intro">O que você quer denunciar? Escolha uma opção:</p>
+          <div class="denuncia-opcoes">
+            <button type="button" class="denuncia-opcao" onclick="escolherTipoDenuncia('estabelecimento-real')">
+              <span class="denuncia-opcao-icone">🏪</span>
+              <span class="denuncia-opcao-texto"><strong>Loja física</strong><small>Lojas que você conhece pessoalmente, com endereço na rua.</small></span>
+              <span class="denuncia-opcao-seta">›</span>
+            </button>
+            <button type="button" class="denuncia-opcao" onclick="escolherTipoDenuncia('estabelecimento-virtual')">
+              <span class="denuncia-opcao-icone">🌐</span>
+              <span class="denuncia-opcao-texto"><strong>Loja virtual</strong><small>Lojas em que você compra online, pelo site ou aplicativo.</small></span>
+              <span class="denuncia-opcao-seta">›</span>
+            </button>
+            <button type="button" class="denuncia-opcao" onclick="escolherTipoDenuncia('influencer')">
+              <span class="denuncia-opcao-icone">🎭</span>
+              <span class="denuncia-opcao-texto"><strong>Influencer</strong><small>Influenciadores, artistas e personalidades das redes sociais.</small></span>
+              <span class="denuncia-opcao-seta">›</span>
+            </button>
+          </div>
+          <div class="denuncia-seguranca" role="note">
+            <strong>🔒 Todas as denúncias são anônimas.</strong>
+            <span>Você não precisa colocar e-mail, nome nem telefone. O site não divulga quem fez a denúncia.</span>
+          </div>
+        </div>
+
+        <form id="form-denuncia" onsubmit="return false" style="display:none">
+          <button type="button" class="btn-voltar-denuncia" onclick="voltarEscolhaDenuncia()">← Trocar o tipo de denúncia</button>
+          <div class="denuncia-seguranca denuncia-seguranca-compacta" role="note"><strong>🔒 Denúncia anônima:</strong><span> não precisa de e-mail, nome ou telefone, e o site não divulga quem denunciou.</span></div>
+          <div class="form-row" id="d-country-row">
             <div class="form-group">
               <label class="form-label" for="d-country">País <span class="form-required">*</span></label>
               <select class="form-select" id="d-country" required>
@@ -146,7 +173,7 @@
                 <option value="JP">🇯🇵 Japão</option>
               </select>
             </div>
-            <div class="form-group">
+            <div class="form-group" id="d-category-group" style="display:none">
               <label class="form-label" for="d-category">Categoria <span class="form-required">*</span></label>
               <select class="form-select" id="d-category" required>
                 <option value="">Selecione a Categoria</option>
@@ -155,11 +182,17 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="d-name">Nome do Estabelecimento <span class="form-required">*</span></label>
+            <label class="form-label" id="d-name-label" for="d-name">Nome da Loja <span class="form-required">*</span></label>
             <input class="form-input" id="d-name" type="text" placeholder="Ex: Supermercado XYZ" maxlength="120" required>
           </div>
 
-          <div class="form-row" id="d-br-location">
+          <div class="form-group" id="d-link-group" style="display:none">
+            <label class="form-label" id="d-link-label" for="d-link">Link da loja <span class="form-required">*</span></label>
+            <input class="form-input" id="d-link" type="text" placeholder="Ex: https://loja.com.br" maxlength="300" autocomplete="off">
+            <div class="form-hint" id="d-link-hint">Cole o endereço do site ou do perfil da loja.</div>
+          </div>
+
+          <div class="form-row denuncia-fisica" id="d-br-location">
             <div class="form-group">
               <label class="form-label" for="d-state">Estado <span class="form-required">*</span></label>
               <select class="form-select" id="d-state">
@@ -174,7 +207,7 @@
             </div>
           </div>
 
-          <div class="form-row" id="d-intl-location" style="display:none">
+          <div class="form-row denuncia-fisica" id="d-intl-location" style="display:none">
             <div class="form-group">
               <label class="form-label" for="d-state-text">Estado / Região <span class="form-required">*</span></label>
               <input class="form-input" id="d-state-text" type="text" placeholder="Ex: CA, Lisboa, Tokyo" maxlength="60">
@@ -185,12 +218,12 @@
             </div>
           </div>
 
-          <div class="form-group">
+          <div class="form-group denuncia-fisica">
             <label class="form-label" for="d-neighborhood">Bairro <span class="form-required">*</span></label>
             <input class="form-input" id="d-neighborhood" type="text" placeholder="Nome do bairro" maxlength="80" required>
           </div>
 
-          <div class="form-row">
+          <div class="form-row denuncia-fisica">
             <div class="form-group">
               <label class="form-label" for="d-street-type">Tipo de Endereço <span class="form-required">*</span></label>
               <select class="form-select" id="d-street-type" required>
@@ -211,7 +244,7 @@
             </div>
           </div>
 
-          <div class="form-row">
+          <div class="form-row denuncia-fisica">
             <div class="form-group">
               <label class="form-label" for="d-number">Número <span class="form-required">*</span></label>
               <input class="form-input" id="d-number" type="number" min="0" inputmode="numeric" placeholder="Somente números" required>

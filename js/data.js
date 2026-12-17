@@ -61,8 +61,8 @@ const CITIES = {
 
 // --- Categorias ---
 const CATEGORIES = [
-  { id: 'estabelecimento-real',     label: 'Estabelecimento Real',     icon: '🏪' },
-  { id: 'estabelecimento-virtual',  label: 'Estabelecimento Virtual',  icon: '🌐' },
+  { id: 'estabelecimento-real',     label: 'Loja Física',     icon: '🏪' },
+  { id: 'estabelecimento-virtual',  label: 'Loja Virtual',  icon: '🌐' },
   { id: 'influencer',               label: 'Influencer',               icon: '🎭' }
 ];
 

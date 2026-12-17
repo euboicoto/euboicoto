@@ -694,6 +694,7 @@ function renderAdvertisers() {
 
 // ---- Modals & Forms ----
 function openModal(id) {
+  if (id === 'modal-denuncia') voltarEscolhaDenuncia();
   document.getElementById(id).classList.add('show');
   document.body.style.overflow = 'hidden';
 }
@@ -701,6 +702,83 @@ function openModal(id) {
 function closeModal(id) {
   document.getElementById(id).classList.remove('show');
   document.body.style.overflow = '';
+}
+
+
+// ---- Denúncia em 3 fichinhas: loja física, loja virtual e influencer ----
+const DENUNCIA_TIPOS = {
+  'estabelecimento-real': {
+    titulo: 'Denunciar <span>Loja Física</span>',
+    nomeLabel: 'Nome da Loja',
+    nomePlaceholder: 'Ex: Supermercado XYZ',
+    fisica: true
+  },
+  'estabelecimento-virtual': {
+    titulo: 'Denunciar <span>Loja Virtual</span>',
+    nomeLabel: 'Nome da Loja Virtual',
+    nomePlaceholder: 'Ex: Loja XYZ Online',
+    linkLabel: 'Link da loja',
+    linkPlaceholder: 'Ex: https://loja.com.br',
+    linkHint: 'Cole o endereço do site ou do perfil da loja.',
+    fisica: false
+  },
+  'influencer': {
+    titulo: 'Denunciar <span>Influencer</span>',
+    nomeLabel: 'Nome ou @ do Influencer',
+    nomePlaceholder: 'Ex: @nome.do.influencer',
+    linkLabel: 'Link ou @ do perfil',
+    linkPlaceholder: 'Ex: instagram.com/nome ou @nome',
+    linkHint: 'Cole o link do perfil ou escreva o @ e a rede social.',
+    fisica: false
+  }
+};
+
+function openDenuncia() {
+  openModal('modal-denuncia');
+}
+
+function voltarEscolhaDenuncia() {
+  var escolha = document.getElementById('denuncia-escolha');
+  var form = document.getElementById('form-denuncia');
+  var titulo = document.getElementById('modal-denuncia-title');
+  if (escolha) escolha.style.display = '';
+  if (form) form.style.display = 'none';
+  if (titulo) titulo.innerHTML = '➕ Fazer <span>Denúncia</span>';
+}
+
+function escolherTipoDenuncia(categoria) {
+  var tipo = DENUNCIA_TIPOS[categoria];
+  if (!tipo) return;
+  var catEl = document.getElementById('d-category');
+  if (catEl) catEl.value = categoria;
+
+  document.getElementById('modal-denuncia-title').innerHTML = '➕ ' + tipo.titulo;
+  document.getElementById('denuncia-escolha').style.display = 'none';
+  document.getElementById('form-denuncia').style.display = '';
+
+  var nomeLabel = document.getElementById('d-name-label');
+  var nomeInput = document.getElementById('d-name');
+  if (nomeLabel) nomeLabel.innerHTML = tipo.nomeLabel + ' <span class="form-required">*</span>';
+  if (nomeInput) nomeInput.placeholder = tipo.nomePlaceholder;
+
+  document.querySelectorAll('.denuncia-fisica').forEach(function (el) {
+    // A linha internacional continua escondida: os estados/cidades dos
+    // outros países já vêm nas listas, como no formulário anterior.
+    if (el.id === 'd-intl-location') { el.style.display = 'none'; return; }
+    el.style.display = tipo.fisica ? '' : 'none';
+  });
+
+  var linkGroup = document.getElementById('d-link-group');
+  if (linkGroup) linkGroup.style.display = tipo.fisica ? 'none' : '';
+  if (!tipo.fisica) {
+    document.getElementById('d-link-label').innerHTML = tipo.linkLabel + ' <span class="form-required">*</span>';
+    document.getElementById('d-link').placeholder = tipo.linkPlaceholder;
+    document.getElementById('d-link-hint').textContent = tipo.linkHint;
+  }
+
+  var countryRow = document.getElementById('d-country-row');
+  if (countryRow) countryRow.style.gridTemplateColumns = '1fr';
+  if (nomeInput) nomeInput.focus();
 }
 
 function setupModals() {
@@ -870,13 +948,33 @@ function submitDenuncia() {
   const number = document.getElementById('d-number').value.trim();
   const complement = document.getElementById('d-complement').value.trim();
   const description = document.getElementById('d-description').value.trim();
+  const linkEl = document.getElementById('d-link');
+  const link = linkEl ? linkEl.value.trim() : '';
+  const ehFisica = category === 'estabelecimento-real';
 
+  if (!category || !DENUNCIA_TIPOS[category]) {
+    showToast('Escolha o tipo de denúncia: loja física, loja virtual ou influencer.', 'error');
+    voltarEscolhaDenuncia();
+    return;
+  }
   if (!name) {
-    showToast('Preencha pelo menos o nome do estabelecimento.', 'error');
+    showToast(category === 'influencer' ? 'Preencha o nome ou @ do influencer.' : 'Preencha pelo menos o nome da loja.', 'error');
+    return;
+  }
+  if (!ehFisica && !link) {
+    showToast(category === 'influencer' ? 'Coloque o link ou @ do perfil.' : 'Coloque o link da loja virtual.', 'error');
+    return;
+  }
+  if (!description) {
+    showToast('Conte o motivo do boicote.', 'error');
     return;
   }
 
-  const address = `${streetType} ${street}, ${number}${complement ? ' - ' + complement : ''}`;
+  // Loja virtual/influencer não têm endereço de rua: o link/@ ocupa o
+  // campo de endereço para aparecer na página do boicotado.
+  const address = ehFisica
+    ? `${streetType} ${street}, ${number}${complement ? ' - ' + complement : ''}`
+    : link;
   const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
   const isAdvertiser = (typeof getAllAdvertisers === 'function' ? getAllAdvertisers() : []).find(a =>
     norm(a.name) === norm(name) && (!norm(a.address) || norm(a.address) === norm(address))
@@ -902,9 +1000,9 @@ function submitDenuncia() {
     country,
     name: filterBadWords(name),
     category,
-    state,
-    city,
-    neighborhood: filterBadWords(neighborhood),
+    state: ehFisica ? state : '',
+    city: ehFisica ? city : '',
+    neighborhood: ehFisica ? filterBadWords(neighborhood) : '',
     address: filterBadWords(address),
     description: filterBadWords(description),
     proofLinks,
@@ -917,6 +1015,7 @@ function submitDenuncia() {
 
   document.getElementById('form-denuncia').reset();
   document.getElementById('duplicate-warning').style.display = 'none';
+  voltarEscolhaDenuncia();
   closeModal('modal-denuncia');
   renderStats();
   renderResults();
